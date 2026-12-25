@@ -1,13 +1,18 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
+import { compress } from 'hono/compress';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import type { AppEnv, Env } from './env';
 import { randomHex } from './auth';
-import { carsWithImages, getServices, getSettings } from './db';
+import { carsWithImages, getSettings } from './db';
 import type { CarRow } from './db';
-import { publicApi } from './api';
+import { loadBootstrap, publicApi } from './api';
 import { ValidationError } from './validate';
 import { adminApi } from './admin';
 import { mediaRoutes } from './media';
+import { serveStatic } from './static';
+import type { Car, PublicBootstrap } from '../shared/types';
 import { carMeta, pageMeta } from '../shared/meta';
 import {
   aboutFallback,
@@ -31,7 +36,7 @@ import {
   websiteSchema,
 } from './seo';
 
-const app = new Hono<AppEnv>();
+export const app = new Hono<AppEnv>();
 
 const STATIC_PREFIXES = ['/assets/', '/icons/', '/fonts/', '/img/'];
 const STATIC_FILES = new Set(['/manifest.webmanifest', '/sw.js', '/favicon.ico', '/offline.html']);
@@ -42,16 +47,8 @@ function isStaticAsset(pathname: string): boolean {
   return /\.[a-zA-Z0-9]{2,6}$/.test(pathname);
 }
 
-function staticAssetCacheControl(pathname: string): string {
-  if (pathname.startsWith('/assets/')) return 'public, max-age=31536000, immutable';
-  if (pathname === '/sw.js') return 'no-cache';
-  return 'public, max-age=86400, stale-while-revalidate=604800';
-}
-
 function siteOrigin(c: { env: Env; req: { url: string } }): string {
-  const configured = c.env.SITE_URL?.trim();
-  if (configured && /^https?:\/\//.test(configured)) return configured.replace(/\/+$/, '');
-  return new URL(c.req.url).origin;
+  return c.env.siteUrl || new URL(c.req.url).origin;
 }
 
 function latestLastmod(...values: (string | null | undefined)[]): string | undefined {
@@ -73,7 +70,7 @@ function csp(nonce: string): string {
     "script-src 'self' 'nonce-" + nonce + "'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "media-src 'self' blob: https:",
+    "media-src 'self'",
     "font-src 'self'",
     "connect-src 'self'",
     "manifest-src 'self'",
@@ -83,6 +80,27 @@ function csp(nonce: string): string {
   ].join('; ');
 }
 
+app.use('*', compress());
+
+/** One address per page: HTTPS, no www, no trailing slash. */
+app.use('*', async (c, next) => {
+  const { siteUrl } = c.env;
+  const url = new URL(c.req.url);
+  const host = c.req.header('Host') ?? url.host;
+  const read = c.req.method === 'GET' || c.req.method === 'HEAD';
+
+  let origin = '';
+  if (siteUrl && host === `www.${new URL(siteUrl).host}`) origin = siteUrl;
+  else if (siteUrl.startsWith('https://') && c.req.header('X-Forwarded-Proto') === 'http') origin = `https://${host}`;
+
+  // Collapsing leading slashes keeps "//other-site" from becoming a redirect to it.
+  const pathname = read ? `/${url.pathname.replace(/^\/+|\/+$/g, '')}` : url.pathname;
+  if (origin || pathname !== url.pathname) {
+    return c.redirect(`${origin}${pathname}${url.search}`, read ? 301 : 308);
+  }
+  await next();
+});
+
 app.use('*', async (c, next) => {
   c.set('nonce', randomHex(16));
   await next();
@@ -90,8 +108,9 @@ app.use('*', async (c, next) => {
   const headers = new Headers(response.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  headers.set('X-Frame-Options', 'SAMEORIGIN');
+  headers.set('X-Frame-Options', 'DENY');
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (c.env.siteUrl.startsWith('https://')) headers.set('Strict-Transport-Security', 'max-age=31536000');
   if ((headers.get('Content-Type') ?? '').includes('text/html')) {
     headers.set('Content-Security-Policy', csp(c.get('nonce')));
     headers.append('Link', '</llms.txt>; rel="alternate"; type="text/markdown"');
@@ -128,17 +147,15 @@ app.get('/llms.txt', async (c) => {
 app.get('/sitemap.xml', async (c) => {
   const siteUrl = siteOrigin(c);
   const [cars, settings, services] = await Promise.all([
-    c.env.DB.prepare(
-      "SELECT slug, updated_at, status, show_in_sold_gallery FROM cars WHERE status IN ('available', 'reserved') OR (status = 'sold' AND show_in_sold_gallery = 1)",
-    ).all<Pick<CarRow, 'slug' | 'updated_at' | 'status' | 'show_in_sold_gallery'>>(),
-    c.env.DB.prepare("SELECT updated_at FROM settings WHERE key = 'site' LIMIT 1").first<{
+    c.env.db.all<Pick<CarRow, 'slug' | 'updated_at' | 'status' | 'show_in_sold_gallery'>>("SELECT slug, updated_at, status, show_in_sold_gallery FROM cars WHERE status IN ('available', 'reserved') OR (status = 'sold' AND show_in_sold_gallery = 1)"),
+    c.env.db.first<{
       updated_at: string;
-    }>(),
-    c.env.DB.prepare('SELECT MAX(updated_at) AS updated_at FROM services WHERE visible = 1').first<{
+    }>("SELECT updated_at FROM settings WHERE key = 'site'"),
+    c.env.db.first<{
       updated_at: string | null;
-    }>(),
+    }>('SELECT MAX(updated_at) AS updated_at FROM services WHERE visible = 1'),
   ]);
-  const rows = cars.results ?? [];
+  const rows = cars;
   const settingsLastmod = latestLastmod(settings?.updated_at);
   const inventoryLastmod = latestLastmod(
     ...rows
@@ -171,37 +188,38 @@ app.get('/sitemap.xml', async (c) => {
 /* React shell with per-route metadata                                 */
 /* ------------------------------------------------------------------ */
 
-let templatePromise: Promise<string> | null = null;
-
-async function getTemplate(env: Env, requestUrl: string): Promise<string> {
-  if (!templatePromise) {
-    templatePromise = (async () => {
-      const target = new URL('/index.html', requestUrl).toString();
-      const res = await env.ASSETS.fetch(new Request(target));
-      if (!res.ok) {
-        return '<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><p>The site is being built. Please try again shortly.</p></body></html>';
-      }
-      return res.text();
-    })();
-  }
-  return templatePromise;
+/** Data the page needs first, embedded so React can draw it without a loading state. */
+interface InitialData {
+  bootstrap: PublicBootstrap;
+  car?: Car;
+  cars?: Car[];
+  sold?: Car[];
 }
 
-function injectShell(template: string, head: string, fallback?: string): string {
-  let html = template
+let template: string | null = null;
+
+async function getTemplate(env: Env): Promise<string> {
+  // Only a successful read is remembered, so a failed one is retried.
+  template ??= await fs.readFile(path.join(env.clientDir, 'index.html'), 'utf8');
+  return template;
+}
+
+function injectShell(shell: string, head: string, fallback = '', initial?: InitialData): string {
+  const data = initial
+    ? `<script type="application/json" id="mt-data">${JSON.stringify(initial).replace(/</g, '\\u003c')}</script>`
+    : '';
+  // Replacement functions, not strings: "$&" in a description would otherwise be expanded.
+  return shell
     .replace(/<title>[\s\S]*?<\/title>\s*/i, '')
     .replace(/<meta\s+name="description"[^>]*>\s*/i, '')
-    .replace(/<link\s+rel="canonical"[^>]*>\s*/i, '');
-  html = html.replace('</head>', `    ${head}\n  </head>`);
-  if (fallback) {
-    html = html.replace(/<div id="root">\s*<\/div>/, `<div id="root">${fallback}</div>`);
-  }
-  return html;
+    .replace(/<link\s+rel="canonical"[^>]*>\s*/i, '')
+    .replace('</head>', () => `    ${head}\n  </head>`)
+    .replace(/<div id="root">\s*<\/div>/, () => `<div id="root">${fallback}</div>${data}`);
 }
 
 app.on(['GET', 'HEAD'], '*', async (c) => {
   const url = new URL(c.req.url);
-  const pathname = url.pathname !== '/' ? url.pathname.replace(/\/+$/, '') : '/';
+  const { pathname } = url;
 
   if (pathname.startsWith('/api/')) {
     return c.json({ ok: false, error: 'Not found' }, 404);
@@ -215,16 +233,8 @@ app.on(['GET', 'HEAD'], '*', async (c) => {
   }
 
   if (isStaticAsset(pathname)) {
-    const asset = await c.env.ASSETS.fetch(c.req.raw);
-    if (asset.status !== 404) {
-      const headers = new Headers(asset.headers);
-      headers.set('Cache-Control', staticAssetCacheControl(pathname));
-      return new Response(asset.body, {
-        status: asset.status,
-        statusText: asset.statusText,
-        headers,
-      });
-    }
+    const asset = await serveStatic(c.env.clientDir, pathname, c.req.raw);
+    if (asset) return asset;
   }
 
   const env = c.env;
@@ -242,9 +252,9 @@ app.on(['GET', 'HEAD'], '*', async (c) => {
 
   // Admin dashboard shell — never indexed.
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-    const template = await getTemplate(env, c.req.url);
+    const template = await getTemplate(env);
     const head = renderHead({
-      title: `Admin | ${'MT Motors'}`,
+      title: 'Admin | MT Motors',
       description: 'MT Motors administration.',
       canonical: `${siteUrl}/admin`,
       ogImage: '/img/hero-poster.jpg',
@@ -258,7 +268,8 @@ app.on(['GET', 'HEAD'], '*', async (c) => {
     return c.html(injectShell(template, head), 200);
   }
 
-  const settings = await getSettings(env);
+  const bootstrap = await loadBootstrap(env);
+  const { settings } = bootstrap;
   const jsonLd: Record<string, unknown>[] = [dealerSchema(settings, siteUrl), websiteSchema(settings, siteUrl)];
 
   if (pathname === '/about') {
@@ -268,15 +279,12 @@ app.on(['GET', 'HEAD'], '*', async (c) => {
   // Vehicle detail page.
   const carMatch = /^\/cars\/([a-z0-9][a-z0-9-]{0,90})$/.exec(pathname);
   if (carMatch) {
-    const row = await env.DB.prepare('SELECT * FROM cars WHERE slug = ? LIMIT 1')
-      .bind(carMatch[1])
-      .first<CarRow>();
+    const row = await env.db.first<CarRow>('SELECT * FROM cars WHERE slug = ? LIMIT 1', [carMatch[1]]);
     if (!row || row.status === 'inactive') {
       return notFound(c, settings, siteUrl, nonce, pathname);
     }
     const [car] = await carsWithImages(env, [row]);
     const meta = carMeta(car, settings, siteUrl);
-    if (car.status === 'sold' && !car.showInSoldGallery) meta.noindex = true;
     jsonLd.push(carSchema(car, settings, siteUrl));
     jsonLd.push(
       breadcrumbSchema(
@@ -302,8 +310,8 @@ app.on(['GET', 'HEAD'], '*', async (c) => {
       jsonLd,
       path: pathname,
     });
-    const template = await getTemplate(env, c.req.url);
-    return c.html(injectShell(template, head, renderCarFallback(car, settings, siteUrl)), 200);
+    const template = await getTemplate(env);
+    return c.html(injectShell(template, head, renderCarFallback(car, settings, siteUrl), { bootstrap, car }), 200);
   }
 
   const knownPages = new Set(['/', '/about', '/cars', '/sell', '/services', '/contact', '/sold']);
@@ -312,7 +320,7 @@ app.on(['GET', 'HEAD'], '*', async (c) => {
   }
 
   if (pathname === '/services') {
-    jsonLd.push(servicesSchema(await getServices(env, true), settings, siteUrl));
+    jsonLd.push(servicesSchema(bootstrap.services, settings, siteUrl));
   }
   if (pathname !== '/') {
     const labels: Record<string, string> = {
@@ -347,30 +355,29 @@ app.on(['GET', 'HEAD'], '*', async (c) => {
     jsonLd,
     path: pathname,
   });
-  const template = await getTemplate(env, c.req.url);
+  const template = await getTemplate(env);
   let fallback: string | undefined;
+  const initial: InitialData = { bootstrap };
   if (pathname === '/') {
     fallback = homeFallback(settings, siteUrl);
   } else if (pathname === '/about') {
     fallback = aboutFallback(settings, siteUrl);
   } else if (pathname === '/cars') {
-    const rows = await env.DB.prepare(
-      "SELECT * FROM cars WHERE status IN ('available', 'reserved') ORDER BY featured DESC, created_at DESC LIMIT 200",
-    ).all<CarRow>();
-    fallback = renderCarsFallback(await carsWithImages(env, rows.results ?? []), settings, siteUrl);
+    const rows = await env.db.all<CarRow>("SELECT * FROM cars WHERE status IN ('available', 'reserved') ORDER BY created_at DESC LIMIT 200");
+    initial.cars = await carsWithImages(env, rows);
+    fallback = renderCarsFallback(initial.cars, settings, siteUrl);
   } else if (pathname === '/sold') {
-    const rows = await env.DB.prepare(
-      "SELECT * FROM cars WHERE status = 'sold' AND show_in_sold_gallery = 1 ORDER BY updated_at DESC LIMIT 60",
-    ).all<CarRow>();
-    fallback = renderSoldCarsFallback(await carsWithImages(env, rows.results ?? []), settings, siteUrl);
+    const rows = await env.db.all<CarRow>("SELECT * FROM cars WHERE status = 'sold' AND show_in_sold_gallery = 1 ORDER BY updated_at DESC LIMIT 60");
+    initial.sold = await carsWithImages(env, rows);
+    fallback = renderSoldCarsFallback(initial.sold, settings, siteUrl);
   } else if (pathname === '/sell') {
     fallback = renderSellFallback(settings, siteUrl);
   } else if (pathname === '/services') {
-    fallback = renderServicesFallback(await getServices(env, true), settings, siteUrl);
+    fallback = renderServicesFallback(bootstrap.services, settings, siteUrl);
   } else if (pathname === '/contact') {
     fallback = renderContactFallback(settings, siteUrl);
   }
-  return c.html(injectShell(template, head, fallback), 200);
+  return c.html(injectShell(template, head, fallback, initial), 200);
 });
 
 async function notFound(
@@ -392,7 +399,7 @@ async function notFound(
     jsonLd: [],
     path: pathname,
   });
-  const template = await getTemplate(c.env, c.req.url);
+  const template = await getTemplate(c.env);
   return c.html(injectShell(template, head), 404);
 }
 
@@ -417,4 +424,3 @@ app.onError((error, c) => {
   );
 });
 
-export default app;

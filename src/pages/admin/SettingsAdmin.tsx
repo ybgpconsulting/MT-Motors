@@ -1,7 +1,70 @@
 import { useEffect, useState } from 'react';
 import type { Settings } from '../../../shared/types';
 import { api } from '../../lib/api';
+import type { ApiError } from '../../lib/api';
 import { MediaUpload, PageHeader, ToastHost, useToast } from './admin-ui';
+
+function PasswordSection({ notify }: { notify: (message: string, tone?: 'success' | 'error') => void }) {
+  const blank = { currentPassword: '', password: '', confirmPassword: '' };
+  const [state, setState] = useState(blank);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setFields({});
+    try {
+      await api.admin.changePassword(state);
+      setState(blank);
+      notify('Password changed. Other devices have been signed out.');
+    } catch (err) {
+      const typed = err as ApiError;
+      setFields(typed.fields ?? {});
+      notify(typed.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputs = [
+    { key: 'currentPassword', label: 'Current password', autoComplete: 'current-password' },
+    { key: 'password', label: 'New password (at least 10 characters)', autoComplete: 'new-password' },
+    { key: 'confirmPassword', label: 'Confirm new password', autoComplete: 'new-password' },
+  ] as const;
+
+  return (
+    <form className="form-section" style={{ marginTop: 16 }} onSubmit={submit}>
+      <header>
+        <h2>Password</h2>
+        <p>Changing it signs out every other device.</p>
+      </header>
+      <div className="form-grid form-grid--2">
+        {inputs.map(({ key, label, autoComplete }) => (
+          <div className="field" key={key}>
+            <label htmlFor={`pw-${key}`}>{label}</label>
+            <input
+              id={`pw-${key}`}
+              className="input"
+              type="password"
+              autoComplete={autoComplete}
+              value={state[key]}
+              onChange={(event) => setState({ ...state, [key]: event.target.value })}
+              required
+              aria-invalid={Boolean(fields[key])}
+            />
+            {fields[key] ? <span className="field__error">{fields[key]}</span> : null}
+          </div>
+        ))}
+      </div>
+      <div className="row">
+        <button type="submit" className="btn btn--primary btn--sm" disabled={busy}>
+          {busy ? 'Saving…' : 'Change password'}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 export function SettingsAdmin() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -74,7 +137,7 @@ export function SettingsAdmin() {
         }
       />
 
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <div className="alert alert--error" role="alert">{error}</div> : null}
 
       <div className="stack" style={{ gap: 16 }}>
         <section className="form-section">
@@ -84,30 +147,30 @@ export function SettingsAdmin() {
           </header>
           <div className="form-grid form-grid--2">
             <div className="field">
-              <label>Business name</label>
-              <input className="input" value={settings.businessName} onChange={(e) => set('businessName', e.target.value)} />
+              <label htmlFor="set-business-name">Business name</label>
+              <input id="set-business-name" className="input" value={settings.businessName} onChange={(e) => set('businessName', e.target.value)} />
             </div>
             <div className="field">
-              <label>Tagline</label>
-              <input className="input" value={settings.tagline} onChange={(e) => set('tagline', e.target.value)} />
+              <label htmlFor="set-tagline">Tagline</label>
+              <input id="set-tagline" className="input" value={settings.tagline} onChange={(e) => set('tagline', e.target.value)} />
             </div>
             <div className="field">
-              <label>Phone (display)</label>
-              <input className="input" value={settings.phone} onChange={(e) => set('phone', e.target.value)} />
+              <label htmlFor="set-phone-display">Phone (display)</label>
+              <input id="set-phone-display" className="input" value={settings.phone} onChange={(e) => set('phone', e.target.value)} />
               <span className="field__hint">Used for every tel: link across the site.</span>
             </div>
             <div className="field">
-              <label>WhatsApp number</label>
-              <input className="input" value={settings.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />
+              <label htmlFor="set-whatsapp-number">WhatsApp number</label>
+              <input id="set-whatsapp-number" className="input" value={settings.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />
               <span className="field__hint">Digits with country code, e.g. 919045335732.</span>
             </div>
             <div className="field">
-              <label>Email (optional)</label>
-              <input className="input" value={settings.email} onChange={(e) => set('email', e.target.value)} />
+              <label htmlFor="set-email-optional">Email (optional, shown on the Contact page)</label>
+              <input id="set-email-optional" className="input" value={settings.email} onChange={(e) => set('email', e.target.value)} />
             </div>
             <div className="field">
-              <label>Business hours</label>
-              <input className="input" value={settings.hours} onChange={(e) => set('hours', e.target.value)} />
+              <label htmlFor="set-business-hours">Business hours</label>
+              <input id="set-business-hours" className="input" value={settings.hours} onChange={(e) => set('hours', e.target.value)} />
             </div>
           </div>
         </section>
@@ -118,32 +181,32 @@ export function SettingsAdmin() {
           </header>
           <div className="form-grid form-grid--2">
             <div className="field">
-              <label>Plus code</label>
-              <input className="input" value={settings.address.plusCode} onChange={(e) => setNested('address', { plusCode: e.target.value })} />
+              <label htmlFor="set-plus-code">Plus code</label>
+              <input id="set-plus-code" className="input" value={settings.address.plusCode} onChange={(e) => setNested('address', { plusCode: e.target.value })} />
             </div>
             <div className="field">
-              <label>Street / landmark</label>
-              <input className="input" value={settings.address.line1} onChange={(e) => setNested('address', { line1: e.target.value })} />
+              <label htmlFor="set-street-landmark">Street / landmark</label>
+              <input id="set-street-landmark" className="input" value={settings.address.line1} onChange={(e) => setNested('address', { line1: e.target.value })} />
             </div>
             <div className="field">
-              <label>Area</label>
-              <input className="input" value={settings.address.area} onChange={(e) => setNested('address', { area: e.target.value })} />
+              <label htmlFor="set-area">Area</label>
+              <input id="set-area" className="input" value={settings.address.area} onChange={(e) => setNested('address', { area: e.target.value })} />
             </div>
             <div className="field">
-              <label>City</label>
-              <input className="input" value={settings.address.city} onChange={(e) => setNested('address', { city: e.target.value })} />
+              <label htmlFor="set-city">City</label>
+              <input id="set-city" className="input" value={settings.address.city} onChange={(e) => setNested('address', { city: e.target.value })} />
             </div>
             <div className="field">
-              <label>State</label>
-              <input className="input" value={settings.address.state} onChange={(e) => setNested('address', { state: e.target.value })} />
+              <label htmlFor="set-state">State</label>
+              <input id="set-state" className="input" value={settings.address.state} onChange={(e) => setNested('address', { state: e.target.value })} />
             </div>
             <div className="field">
-              <label>PIN code</label>
-              <input className="input" value={settings.address.postalCode} onChange={(e) => setNested('address', { postalCode: e.target.value })} />
+              <label htmlFor="set-pin-code">PIN code</label>
+              <input id="set-pin-code" className="input" value={settings.address.postalCode} onChange={(e) => setNested('address', { postalCode: e.target.value })} />
             </div>
             <div className="field form-grid__full">
-              <label>Map search query</label>
-              <input className="input" value={settings.mapsQuery} onChange={(e) => set('mapsQuery', e.target.value)} />
+              <label htmlFor="set-map-search-query">Map search query</label>
+              <input id="set-map-search-query" className="input" value={settings.mapsQuery} onChange={(e) => set('mapsQuery', e.target.value)} />
               <span className="field__hint">Used for the embedded map and the “Get directions” link.</span>
             </div>
           </div>
@@ -155,90 +218,42 @@ export function SettingsAdmin() {
           </header>
           <div className="form-grid form-grid--2">
             <div className="field">
-              <label>Google Business Profile</label>
-              <input className="input" value={settings.googleProfileUrl} onChange={(e) => set('googleProfileUrl', e.target.value)} />
+              <label htmlFor="set-google-business-profile">Google Business Profile</label>
+              <input id="set-google-business-profile" className="input" value={settings.googleProfileUrl} onChange={(e) => set('googleProfileUrl', e.target.value)} />
             </div>
             <div className="field">
-              <label>Justdial listing</label>
-              <input className="input" value={settings.justdialUrl} onChange={(e) => set('justdialUrl', e.target.value)} />
+              <label htmlFor="set-justdial-listing">Justdial listing</label>
+              <input id="set-justdial-listing" className="input" value={settings.justdialUrl} onChange={(e) => set('justdialUrl', e.target.value)} />
             </div>
             <div className="field">
-              <label>Instagram</label>
-              <input className="input" value={settings.social.instagram} onChange={(e) => setNested('social', { instagram: e.target.value })} />
+              <label htmlFor="set-instagram">Instagram</label>
+              <input id="set-instagram" className="input" value={settings.social.instagram} onChange={(e) => setNested('social', { instagram: e.target.value })} />
             </div>
             <div className="field">
-              <label>Facebook</label>
-              <input className="input" value={settings.social.facebook} onChange={(e) => setNested('social', { facebook: e.target.value })} />
+              <label htmlFor="set-facebook">Facebook</label>
+              <input id="set-facebook" className="input" value={settings.social.facebook} onChange={(e) => setNested('social', { facebook: e.target.value })} />
             </div>
             <div className="field">
-              <label>YouTube</label>
-              <input className="input" value={settings.social.youtube} onChange={(e) => setNested('social', { youtube: e.target.value })} />
+              <label htmlFor="set-youtube">YouTube</label>
+              <input id="set-youtube" className="input" value={settings.social.youtube} onChange={(e) => setNested('social', { youtube: e.target.value })} />
             </div>
           </div>
         </section>
 
         <section className="form-section">
           <header>
-            <h2>Homepage hero</h2>
-            <p>The video is optional — the poster image is always shown and is what loads first on mobile.</p>
+            <h2>Homepage heading</h2>
+            <p>Read by search engines and screen readers; the homepage itself opens with the car photos.</p>
           </header>
           <div className="form-grid form-grid--2">
             <div className="field">
-              <label>Headline</label>
-              <input className="input" value={settings.hero.headline} onChange={(e) => setNested('hero', { headline: e.target.value })} />
+              <label htmlFor="set-headline">Headline</label>
+              <input id="set-headline" className="input" value={settings.hero.headline} onChange={(e) => setNested('hero', { headline: e.target.value })} />
             </div>
             <div className="field">
-              <label>Highlighted line</label>
-              <input className="input" value={settings.hero.highlight} onChange={(e) => setNested('hero', { highlight: e.target.value })} />
+              <label htmlFor="set-highlighted-line">Highlighted line</label>
+              <input id="set-highlighted-line" className="input" value={settings.hero.highlight} onChange={(e) => setNested('hero', { highlight: e.target.value })} />
             </div>
-            <div className="field form-grid__full">
-              <label>Supporting text</label>
-              <textarea
-                className="textarea"
-                rows={3}
-                value={settings.hero.subheadline}
-                onChange={(e) => setNested('hero', { subheadline: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label>Hero video URL (desktop)</label>
-              <input
-                className="input"
-                value={settings.hero.videoUrl}
-                onChange={(e) => setNested('hero', { videoUrl: e.target.value })}
-                placeholder="https://…/hero.mp4"
-              />
-              <span className="field__hint">H.264 MP4, 6–12 seconds, under ~4 MB, no audio.</span>
-            </div>
-            <div className="field">
-              <label>Hero video URL (mobile)</label>
-              <input
-                className="input"
-                value={settings.hero.videoUrlMobile}
-                onChange={(e) => setNested('hero', { videoUrlMobile: e.target.value })}
-                placeholder="https://…/hero-mobile.mp4"
-              />
-            </div>
-            <MediaUpload
-              label="Poster image"
-              value={settings.hero.posterUrl}
-              onChange={(url) => setNested('hero', { posterUrl: url })}
-              hint="Shown immediately, and used when video cannot play."
-            />
-            <MediaUpload
-              label="Mobile poster image (optional)"
-              value={settings.hero.posterMobileUrl}
-              onChange={(url) => setNested('hero', { posterMobileUrl: url })}
-            />
-            <label className="switch form-grid__full">
-              <input
-                type="checkbox"
-                checked={settings.hero.enabled}
-                onChange={(e) => setNested('hero', { enabled: e.target.checked })}
-              />
-              <span className="switch__track" />
-              <span>Show the cinematic hero</span>
-            </label>
           </div>
         </section>
 
@@ -258,8 +273,8 @@ export function SettingsAdmin() {
           </label>
           <div className="form-grid form-grid--2">
             <div className="field">
-              <label>Text</label>
-              <input
+              <label htmlFor="set-text">Text</label>
+              <input id="set-text"
                 className="input"
                 value={settings.announcement.text}
                 onChange={(e) => setNested('announcement', { text: e.target.value })}
@@ -267,8 +282,8 @@ export function SettingsAdmin() {
               />
             </div>
             <div className="field">
-              <label>Link (optional)</label>
-              <input
+              <label htmlFor="set-link-optional">Link (optional)</label>
+              <input id="set-link-optional"
                 className="input"
                 value={settings.announcement.href}
                 onChange={(e) => setNested('announcement', { href: e.target.value })}
@@ -280,67 +295,17 @@ export function SettingsAdmin() {
 
         <section className="form-section">
           <header>
-            <h2>Homepage banners</h2>
-          </header>
-          <div className="form-grid form-grid--2">
-            <div className="field">
-              <label>Sell banner heading</label>
-              <input
-                className="input"
-                value={settings.sellBanner.heading}
-                onChange={(e) => setNested('sellBanner', { heading: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label>Sell banner text</label>
-              <input
-                className="input"
-                value={settings.sellBanner.body}
-                onChange={(e) => setNested('sellBanner', { body: e.target.value })}
-              />
-            </div>
-            <MediaUpload
-              label="Sell banner image"
-              value={settings.sellBanner.imageUrl}
-              onChange={(url) => setNested('sellBanner', { imageUrl: url })}
-            />
-            <div className="field">
-              <label>Service banner heading</label>
-              <input
-                className="input"
-                value={settings.serviceBanner.heading}
-                onChange={(e) => setNested('serviceBanner', { heading: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label>Service banner text</label>
-              <input
-                className="input"
-                value={settings.serviceBanner.body}
-                onChange={(e) => setNested('serviceBanner', { body: e.target.value })}
-              />
-            </div>
-            <MediaUpload
-              label="Service banner image"
-              value={settings.serviceBanner.imageUrl}
-              onChange={(url) => setNested('serviceBanner', { imageUrl: url })}
-            />
-          </div>
-        </section>
-
-        <section className="form-section">
-          <header>
             <h2>Search &amp; sharing</h2>
             <p>Used for the homepage title, meta description and Open Graph image.</p>
           </header>
           <div className="form-grid form-grid--2">
             <div className="field form-grid__full">
-              <label>Default page title</label>
-              <input className="input" value={settings.seo.defaultTitle} onChange={(e) => setNested('seo', { defaultTitle: e.target.value })} maxLength={70} />
+              <label htmlFor="set-default-page-title">Default page title</label>
+              <input id="set-default-page-title" className="input" value={settings.seo.defaultTitle} onChange={(e) => setNested('seo', { defaultTitle: e.target.value })} maxLength={70} />
             </div>
             <div className="field form-grid__full">
-              <label>Default meta description</label>
-              <textarea
+              <label htmlFor="set-default-meta-description">Default meta description</label>
+              <textarea id="set-default-meta-description"
                 className="textarea"
                 rows={3}
                 value={settings.seo.defaultDescription}
@@ -349,8 +314,8 @@ export function SettingsAdmin() {
               />
             </div>
             <div className="field">
-              <label>Title suffix</label>
-              <input className="input" value={settings.seo.titleSuffix} onChange={(e) => setNested('seo', { titleSuffix: e.target.value })} maxLength={60} />
+              <label htmlFor="set-title-suffix">Title suffix</label>
+              <input id="set-title-suffix" className="input" value={settings.seo.titleSuffix} onChange={(e) => setNested('seo', { titleSuffix: e.target.value })} maxLength={60} />
               <span className="field__hint">
                 Appended to page titles that do not already contain it, e.g. “Used Cars for Sale in Baghpat — Second
                 Hand Cars | {settings.seo.titleSuffix || settings.businessName}”. Leave empty to use the business name.
@@ -371,11 +336,11 @@ export function SettingsAdmin() {
           </header>
           <div className="form-grid form-grid--2">
             <div className="field">
-              <label>Google reviews URL</label>
-              <input className="input" value={settings.reviews.googleUrl} onChange={(e) => setNested('reviews', { googleUrl: e.target.value })} />
+              <label htmlFor="set-google-reviews-url">Google reviews URL</label>
+              <input id="set-google-reviews-url" className="input" value={settings.reviews.googleUrl} onChange={(e) => setNested('reviews', { googleUrl: e.target.value })} />
             </div>
             <div className="field">
-              <label>Highlight colour</label>
+              <label htmlFor="set-accent">Highlight colour</label>
               <div className="row" style={{ gap: 10 }}>
                 <input
                   type="color"
@@ -385,6 +350,7 @@ export function SettingsAdmin() {
                   aria-label="Highlight colour"
                 />
                 <input
+                  id="set-accent"
                   className="input"
                   value={settings.branding.accent}
                   onChange={(e) => setNested('branding', { accent: e.target.value })}
@@ -402,6 +368,8 @@ export function SettingsAdmin() {
           </button>
         </div>
       </div>
+
+      <PasswordSection notify={showToast} />
 
       <ToastHost toast={toast} />
     </>

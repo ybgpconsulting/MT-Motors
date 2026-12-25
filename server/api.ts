@@ -1,9 +1,10 @@
 import { Hono } from 'hono';
-import type { AppEnv } from './env';
+import type { AppEnv, Env } from './env';
+import { clientIp, isSameOrigin } from './auth';
 import { carsWithImages, getServices, getSettings } from './db';
 import type { CarRow } from './db';
 import { carMeta } from '../shared/meta';
-import type { Car, CarFacets, CarStatus, GoogleReview, GoogleReviewsResponse } from '../shared/types';
+import type { Car, CarFacets, CarStatus, GoogleReview, GoogleReviewsResponse, PublicBootstrap } from '../shared/types';
 
 export const publicApi = new Hono<AppEnv>();
 
@@ -30,7 +31,7 @@ function scopeFor(status: string): { statuses: CarStatus[]; soldOnlyInGallery: b
   return { statuses: ['available', 'reserved'], soldOnlyInGallery: false };
 }
 
-/** Sliding-window throttle for public endpoints (per isolate). */
+/** Sliding-window throttle for public endpoints. */
 const eventHits = new Map<string, number[]>();
 function allowEvent(key: string, limit = 40, windowMs = 60_000): boolean {
   const now = Date.now();
@@ -38,7 +39,11 @@ function allowEvent(key: string, limit = 40, windowMs = 60_000): boolean {
   if (hits.length >= limit) return false;
   hits.push(now);
   eventHits.set(key, hits);
-  if (eventHits.size > 5000) eventHits.clear();
+  if (eventHits.size > 5000) {
+    for (const [other, times] of eventHits) {
+      if (now - (times.at(-1) ?? 0) >= windowMs) eventHits.delete(other);
+    }
+  }
   return true;
 }
 
@@ -84,35 +89,33 @@ function mapGoogleReview(value: unknown, index: number): GoogleReview | null {
   };
 }
 
-publicApi.get('/bootstrap', async (c) => {
-  const env = c.env;
-  const [settings, services, featuredRows, counts] = await Promise.all([
-    getSettings(env),
-    getServices(env, true),
-    env.DB.prepare(
-      "SELECT * FROM cars WHERE featured = 1 AND status IN ('available','reserved') ORDER BY created_at DESC LIMIT 6",
-    ).all<CarRow>(),
-    env.DB.prepare('SELECT status, COUNT(*) AS count FROM cars GROUP BY status').all<{
-      status: CarStatus;
-      count: number;
-    }>(),
-  ]);
-
-  const featured = await carsWithImages(env, featuredRows.results ?? []);
-  const byStatus = new Map((counts.results ?? []).map((r) => [r.status, r.count]));
-  const available = byStatus.get('available') ?? 0;
-  const reserved = byStatus.get('reserved') ?? 0;
-  const sold = byStatus.get('sold') ?? 0;
-
-  // Settings, hero and featured cars must reflect an admin save immediately,
-  // so the bootstrap payload is never served from a stale cache.
-  c.header('Cache-Control', 'no-store');
-  return c.json({
-    settings,
-    featured,
-    services,
+export async function loadBootstrap(env: Env): Promise<PublicBootstrap> {
+  const inStock = (where: string) =>
+    env.db.all<CarRow>(
+      `SELECT * FROM cars WHERE ${where} status IN ('available','reserved') ORDER BY created_at DESC LIMIT 6`,
+    );
+  // Until something is marked Featured, the homepage shows the newest cars.
+  const featured = inStock('featured = 1 AND');
+  const counts = new Map(
+    env.db
+      .all<{ status: CarStatus; count: number }>('SELECT status, COUNT(*) AS count FROM cars GROUP BY status')
+      .map((row) => [row.status, row.count]),
+  );
+  const available = counts.get('available') ?? 0;
+  const reserved = counts.get('reserved') ?? 0;
+  const sold = counts.get('sold') ?? 0;
+  return {
+    settings: await getSettings(env),
+    services: await getServices(env, true),
+    featured: await carsWithImages(env, featured.length > 0 ? featured : inStock('')),
     inventory: { available, reserved, sold, total: available + reserved + sold },
-  });
+  };
+}
+
+publicApi.get('/bootstrap', async (c) => {
+  // An admin save must show immediately, so this is never cached.
+  c.header('Cache-Control', 'no-store');
+  return c.json(await loadBootstrap(c.env));
 });
 
 publicApi.get('/cars', async (c) => {
@@ -139,7 +142,8 @@ publicApi.get('/cars', async (c) => {
     params.push(q.model);
   }
   if (q.fuelType) {
-    where.push('fuel_type = ?');
+    // A petrol car with a CNG kit is still a CNG car to a buyer.
+    where.push(q.fuelType === 'CNG' ? "fuel_type IN (?, 'Petrol + CNG')" : 'fuel_type = ?');
     params.push(q.fuelType);
   }
   if (q.transmission) {
@@ -183,17 +187,9 @@ publicApi.get('/cars', async (c) => {
 
   const whereSql = where.join(' AND ');
   const [rows, total, facetRows] = await Promise.all([
-    env.DB.prepare(`SELECT * FROM cars WHERE ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`)
-      .bind(...params, perPage, (page - 1) * perPage)
-      .all<CarRow>(),
-    env.DB.prepare(`SELECT COUNT(*) AS count FROM cars WHERE ${whereSql}`)
-      .bind(...params)
-      .first<{ count: number }>(),
-    env.DB.prepare(
-      'SELECT make, model, body_type, fuel_type, transmission, price, registration_year, manufacturing_year, kilometers FROM cars WHERE status IN (?, ?)',
-    )
-      .bind('available', 'reserved')
-      .all<{
+    env.db.all<CarRow>(`SELECT * FROM cars WHERE ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`, [...params, perPage, (page - 1) * perPage]),
+    env.db.first<{ count: number }>(`SELECT COUNT(*) AS count FROM cars WHERE ${whereSql}`, [...params]),
+    env.db.all<{
         make: string;
         model: string;
         body_type: string | null;
@@ -203,10 +199,10 @@ publicApi.get('/cars', async (c) => {
         registration_year: number | null;
         manufacturing_year: number | null;
         kilometers: number | null;
-      }>(),
+      }>('SELECT make, model, body_type, fuel_type, transmission, price, registration_year, manufacturing_year, kilometers FROM cars WHERE status IN (?, ?)', ['available', 'reserved']),
   ]);
 
-  const cars = await carsWithImages(env, rows.results ?? []);
+  const cars = await carsWithImages(env, rows);
 
   const makes = new Set<string>();
   const models = new Set<string>();
@@ -219,7 +215,7 @@ publicApi.get('/cars', async (c) => {
   let facetMaxYear: number | null = null;
   let facetMaxKm: number | null = null;
 
-  for (const row of facetRows.results ?? []) {
+  for (const row of facetRows) {
     if (row.make) makes.add(row.make);
     if (row.model) models.add(row.model);
     if (row.body_type) bodyTypes.add(row.body_type);
@@ -263,39 +259,34 @@ publicApi.get('/cars', async (c) => {
 });
 
 publicApi.get('/sold', async (c) => {
-  const rows = await c.env.DB.prepare(
-    "SELECT * FROM cars WHERE status = 'sold' AND show_in_sold_gallery = 1 ORDER BY updated_at DESC LIMIT 60",
-  ).all<CarRow>();
-  const cars: Car[] = await carsWithImages(c.env, rows.results ?? []);
+  const rows = await c.env.db.all<CarRow>("SELECT * FROM cars WHERE status = 'sold' AND show_in_sold_gallery = 1 ORDER BY updated_at DESC LIMIT 60");
+  const cars: Car[] = await carsWithImages(c.env, rows);
   c.header('Cache-Control', PUBLIC_CACHE);
   return c.json({ cars });
 });
 
 publicApi.get('/cars/:slug', async (c) => {
   const slug = c.req.param('slug');
-  const row = await c.env.DB.prepare('SELECT * FROM cars WHERE slug = ? LIMIT 1')
-    .bind(slug)
-    .first<CarRow>();
+  const row = await c.env.db.first<CarRow>('SELECT * FROM cars WHERE slug = ? LIMIT 1', [slug]);
   if (!row || row.status === 'inactive') {
     return c.json({ ok: false, error: 'Car not found' }, 404);
   }
   const [car] = await carsWithImages(c.env, [row]);
   const settings = await getSettings(c.env);
-  const siteUrl = new URL(c.req.url).origin;
+  const siteUrl = c.env.siteUrl || new URL(c.req.url).origin;
   c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=300');
   return c.json({ car, meta: carMeta(car, settings, siteUrl) });
 });
 
 publicApi.get('/reviews', async (c) => {
   c.header('Cache-Control', 'no-store');
-  const apiKey = c.env.GOOGLE_PLACES_API_KEY?.trim();
-  const placeId = c.env.GOOGLE_PLACES_PLACE_ID?.trim();
+  const apiKey = c.env.googlePlacesApiKey;
+  const placeId = c.env.googlePlacesPlaceId;
   if (!apiKey || !placeId) {
     return c.json({ ok: false, error: 'Google reviews are not configured.' }, 503);
   }
 
-  const ip = c.req.header('CF-Connecting-IP') ?? 'anon';
-  if (!allowEvent(`reviews:${ip}`, 10)) {
+  if (!allowEvent('reviews', 60)) {
     c.header('Retry-After', '60');
     return c.json({ ok: false, error: 'Too many requests' }, 429);
   }
@@ -394,20 +385,21 @@ publicApi.get('/reviews', async (c) => {
 
 /** Records a WhatsApp/Call CTA click. Stores no personal data. */
 publicApi.post('/events', async (c) => {
-  if (!allowEvent(c.req.header('CF-Connecting-IP') ?? 'anon')) {
+  if (!isSameOrigin(c)) return c.json({ ok: false, error: 'Invalid origin' }, 403);
+  if (!allowEvent(clientIp(c))) {
     return c.json({ ok: false, error: 'Too many requests' }, 429);
   }
-  let body: { type?: string; car?: string };
+  let body: { type?: unknown; car?: unknown } | null;
   try {
     body = await c.req.json();
   } catch {
     return c.json({ ok: false, error: 'Invalid body' }, 400);
   }
-  const type = body.type === 'call' ? 'call' : body.type === 'whatsapp' ? 'whatsapp' : null;
+  const type = body?.type === 'call' ? 'call' : body?.type === 'whatsapp' ? 'whatsapp' : null;
   if (!type) return c.json({ ok: false, error: 'Invalid type' }, 400);
-  const car = typeof body.car === 'string' ? body.car.slice(0, 120) : null;
-  await c.env.DB.prepare('INSERT INTO events (type, car_id, created_at) VALUES (?, ?, ?)')
-    .bind(type, car, new Date().toISOString())
-    .run();
+  const slug = typeof body?.car === 'string' ? body.car.slice(0, 120) : '';
+  // Only real listings are recorded against a car.
+  const car = c.env.db.first<{ slug: string }>('SELECT slug FROM cars WHERE slug = ?', [slug])?.slug ?? null;
+  await c.env.db.run('INSERT INTO events (type, car_id, created_at) VALUES (?, ?, ?)', [type, car, new Date().toISOString()]);
   return c.json({ ok: true });
 });

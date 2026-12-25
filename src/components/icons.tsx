@@ -147,53 +147,6 @@ export const Key = (p: IconProps) => (
   </svg>
 );
 
-export const Gauge = (p: IconProps) => (
-  <svg {...base(p)}>
-    <path d="M4 18a8 8 0 1 1 16 0" />
-    <path d="m12 14 4-4" />
-    <circle cx="12" cy="14" r="1.4" />
-  </svg>
-);
-
-export const Fuel = (p: IconProps) => (
-  <svg {...base(p)}>
-    <path d="M5 21V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v15M4 21h11" />
-    <path d="M14 10h2.5a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3" />
-    <path d="M7 9h5" />
-  </svg>
-);
-
-export const Cog = (p: IconProps) => (
-  <svg {...base(p)}>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M12 3v2.2M12 18.8V21M4.2 7.5l1.9 1.1M17.9 15.4l1.9 1.1M4.2 16.5l1.9-1.1M17.9 8.6l1.9-1.1" />
-  </svg>
-);
-
-export const Users = (p: IconProps) => (
-  <svg {...base(p)}>
-    <circle cx="9" cy="8" r="3.2" />
-    <path d="M3.5 20a5.5 5.5 0 0 1 11 0" />
-    <path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 20a5.5 5.5 0 0 0-1.6-3.9" />
-  </svg>
-);
-
-export const Calendar = (p: IconProps) => (
-  <svg {...base(p)}>
-    <rect x="3.5" y="5.5" width="17" height="15" rx="2" />
-    <path d="M3.5 10h17M8 3.5V7M16 3.5V7" />
-  </svg>
-);
-
-export const Palette = (p: IconProps) => (
-  <svg {...base(p)}>
-    <path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-1.9 0-.8-.5-1.3-.5-2.1 0-1 .8-1.7 1.9-1.7H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3Z" />
-    <circle cx="8" cy="10" r="1" fill="currentColor" />
-    <circle cx="12" cy="7.5" r="1" fill="currentColor" />
-    <circle cx="16" cy="10" r="1" fill="currentColor" />
-  </svg>
-);
-
 export const Sparkle = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M12 3.5 13.6 9 19 10.6 13.6 12.2 12 17.7 10.4 12.2 5 10.6 10.4 9Z" />

@@ -20,15 +20,6 @@ export function optionalStr(value: unknown, max = 200): string | null {
   return out.length > 0 ? out : null;
 }
 
-export function intOrNull(value: unknown, min: number, max: number): number | null {
-  if (value === null || value === undefined || value === '') return null;
-  const n = Number(value);
-  if (!Number.isFinite(n)) return null;
-  const rounded = Math.round(n);
-  if (rounded < min || rounded > max) return null;
-  return rounded;
-}
-
 export function boolFlag(value: unknown): number {
   return value === true || value === 'true' || value === 1 || value === '1' ? 1 : 0;
 }
@@ -43,7 +34,7 @@ export function isEmail(value: string): boolean {
 }
 
 /** Accepts an absolute http(s) URL or a root-relative path. */
-export function safeUrl(value: unknown, max = 500): string {
+function safeUrl(value: unknown, max = 500): string {
   const raw = str(value, max);
   if (!raw) return '';
   if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
@@ -53,6 +44,23 @@ export function safeUrl(value: unknown, max = 500): string {
   } catch {
     return '';
   }
+}
+
+/** A link the admin typed. Reports a mistake instead of silently dropping it. */
+export function link(value: unknown, label: string, fields: FieldErrors, key: string): string {
+  const url = safeUrl(value);
+  if (!url && str(value, 500)) fields[key] = `${label}: enter a full link starting with https://`;
+  return url;
+}
+
+/** Site images only: the page's security policy blocks images from other websites. */
+export function internalPath(value: unknown, label: string, fields: FieldErrors, key: string): string {
+  const raw = str(value, 500);
+  if (raw && !/^\/(?:img|media|brand)\/[\w./-]+$/.test(raw)) {
+    fields[key] = `${label}: upload an image here; links to other websites do not work`;
+    return '';
+  }
+  return raw;
 }
 
 export function splitFeatures(value: unknown): string[] {

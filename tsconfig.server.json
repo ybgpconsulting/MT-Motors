@@ -10,7 +10,7 @@
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "types": ["@cloudflare/workers-types"]
+    "types": ["node", "vite/client"]
   },
-  "include": ["worker", "shared"]
+  "include": ["server", "shared"]
 }

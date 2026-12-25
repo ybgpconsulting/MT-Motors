@@ -83,7 +83,6 @@ export function CarCard({
           <h3 className="car-card__title">
             <Link to={`/cars/${car.slug}`}>{name}</Link>
           </h3>
-          {layout === 'grid' && car.variant ? <span className="car-card__variant">{car.variant}</span> : null}
         </div>
 
         <div className="car-card__price">

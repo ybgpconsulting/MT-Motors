@@ -25,7 +25,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
 
 /**
  * Client-side resize + re-encode before upload. Keeps mobile uploads fast on
- * dealer data plans and means R2 stores sensible file sizes.
+ * dealer data plans and keeps stored files a sensible size.
  */
 export async function prepareImage(file: File): Promise<PreparedImage> {
   if (!file.type.startsWith('image/')) {

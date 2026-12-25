@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import type { AdminIdentity } from '../../../shared/types';
 import { api } from '../../lib/api';
+import '../../styles/admin.css';
 import { AdminLayout } from './AdminLayout';
 import { AdminLogin } from './AdminLogin';
 import { Overview } from './Overview';

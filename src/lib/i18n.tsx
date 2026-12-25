@@ -19,6 +19,7 @@ const DICT = {
   'nav.cars': { en: 'Buy car', hi: 'गाड़ी खरीदें' },
   'nav.sell': { en: 'Sell car', hi: 'गाड़ी बेचें' },
   'nav.services': { en: 'Service', hi: 'सर्विस' },
+  'nav.about': { en: 'About', hi: 'हमारे बारे में' },
   'nav.contact': { en: 'Contact', hi: 'संपर्क' },
   'nav.sold': { en: 'Sold cars', hi: 'बिकी गाड़ियाँ' },
   'nav.openMenu': { en: 'Open menu', hi: 'मेन्यू खोलें' },
@@ -32,9 +33,9 @@ const DICT = {
   'common.callShort': { en: 'Call', hi: 'कॉल' },
   'common.whatsapp': { en: 'WhatsApp', hi: 'व्हाट्सएप' },
   'common.whatsappUs': { en: 'Chat on WhatsApp', hi: 'व्हाट्सएप पर बात करें' },
-  'common.viewAll': { en: 'View all', hi: 'सभी देखें' },
   'common.address': { en: 'Address', hi: 'पता' },
   'common.phone': { en: 'Phone', hi: 'फ़ोन' },
+  'common.email': { en: 'Email', hi: 'ईमेल' },
   'common.hours': { en: 'Open', hi: 'खुलने का समय' },
   'common.retry': { en: 'Try again', hi: 'फिर से कोशिश करें' },
   'common.siteDataError': {
@@ -44,12 +45,9 @@ const DICT = {
   'common.directions': { en: 'Get directions', hi: 'रास्ता देखें' },
   'common.close': { en: 'Close', hi: 'बंद करें' },
   'common.photos': { en: 'Photos', hi: 'फोटो' },
-  'common.waAria': { en: 'Message MT Motors on WhatsApp', hi: 'MT Motors को व्हाट्सएप पर मैसेज करें' },
   'common.callAria': { en: 'Call MT Motors', hi: 'MT Motors पर कॉल करें' },
-  'common.askOnWhatsapp': { en: 'Ask on WhatsApp', hi: 'व्हाट्सएप पर पूछें' },
 
   /* --- home ------------------------------------------------------------- */
-  'home.eyebrow': { en: 'Pre-owned cars in Baghpat', hi: 'बागपत में पुरानी गाड़ियाँ' },
   'home.galleryLabel': { en: 'Featured car photos', hi: 'चुनिंदा कारों की तस्वीरें' },
   'home.galleryControls': { en: 'Car photo controls', hi: 'कार तस्वीर नियंत्रण' },
   'home.galleryPrevious': { en: 'Previous photo', hi: 'पिछली तस्वीर' },
@@ -59,20 +57,7 @@ const DICT = {
   'home.gallerySlide': { en: 'Photo {current} of {total}', hi: '{total} में से तस्वीर {current}' },
   'home.headline': { en: 'Find your next car.', hi: 'अपनी अगली गाड़ी चुनें।' },
   'home.highlight': { en: 'With confidence.', hi: 'पूरे भरोसे के साथ।' },
-  'home.sub': {
-    en: 'Browse cars available at MT Motors, compare the key details, and speak directly with our team.',
-    hi: 'MT Motors पर उपलब्ध गाड़ियाँ देखें, ज़रूरी जानकारी की तुलना करें और हमारी टीम से सीधे बात करें।',
-  },
-  'home.searchPlaceholder': { en: 'Search brand or model — Swift, City, Creta…', hi: 'ब्रांड या मॉडल खोजें — Swift, City, Creta…' },
-  'home.searchButton': { en: 'Search cars', hi: 'गाड़ियाँ खोजें' },
-  'home.availableCars': { en: 'cars available', hi: 'गाड़ियाँ उपलब्ध' },
-  'home.quickTitle': { en: 'What would you like to do?', hi: 'आप क्या करना चाहते हैं?' },
   'home.buyCta': { en: 'Buy a car', hi: 'गाड़ी खरीदें' },
-  'home.buySub': { en: 'Cars in stock with price', hi: 'कीमत के साथ उपलब्ध गाड़ियाँ' },
-  'home.sellCta': { en: 'Sell your car', hi: 'गाड़ी बेचें' },
-  'home.sellSub': { en: 'Send details on WhatsApp', hi: 'व्हाट्सएप पर जानकारी भेजें' },
-  'home.serviceCta': { en: 'Service & repair', hi: 'सर्विस और मरम्मत' },
-  'home.serviceSub': { en: 'Servicing, repair, breakdown help', hi: 'सर्विस, मरम्मत, ब्रेकडाउन मदद' },
   'home.askBar': { en: 'Looking for a specific car? Ask us on WhatsApp', hi: 'कोई खास गाड़ी ढूँढ रहे हैं? व्हाट्सएप पर पूछें' },
   'home.featuredEyebrow': { en: 'Available now', hi: 'अभी उपलब्ध' },
   'home.featuredTitle': { en: 'Cars in stock', hi: 'उपलब्ध गाड़ियाँ' },
@@ -89,56 +74,6 @@ const DICT = {
   },
   'home.browseAll': { en: 'Browse all cars', hi: 'सभी गाड़ियाँ देखें' },
   'home.askAvailable': { en: "Ask what's available", hi: 'क्या उपलब्ध है, पूछें' },
-  'home.whyEyebrow': { en: 'Why MT Motors', hi: 'MT Motors क्यों' },
-  'home.whyTitle': { en: 'A local shop you can call directly.', hi: 'स्थानीय दुकान, सीधा संपर्क।' },
-  'home.v1t': { en: 'Buy and sell in one place', hi: 'खरीदना और बेचना, एक ही जगह' },
-  'home.v1x': {
-    en: 'Pre-owned cars for sale, and straight help if you want to sell or exchange the car you already own.',
-    hi: 'बिक्री के लिए पुरानी गाड़ियाँ, और अपनी गाड़ी बेचने या बदलने में सीधी मदद।',
-  },
-  'home.v2t': { en: 'Workshop in the same yard', hi: 'उसी जगह वर्कशॉप' },
-  'home.v2x': {
-    en: 'Servicing, repairs and maintenance handled next to the forecourt, so the car you buy is looked after too.',
-    hi: 'सर्विस, मरम्मत और मेंटेनेंस उसी जगह, ताकि खरीदी गाड़ी की देखभाल भी हो जाए।',
-  },
-  'home.v3t': { en: 'No call centre', hi: 'कोई कॉल सेंटर नहीं' },
-  'home.v3x': {
-    en: 'You call or message the shop directly and speak to the people who work on the cars.',
-    hi: 'आप सीधे दुकान पर कॉल या मैसेज करें और उन्हीं लोगों से बात करें जो गाड़ियों पर काम करते हैं।',
-  },
-  'home.v4t': { en: 'On Meerut Road, Tatiri', hi: 'मेरठ रोड, ततिरी' },
-  'home.v4x': {
-    en: 'Opposite Sarvodaya Hospital — easy to reach from Tatiri, Baghpat and nearby villages.',
-    hi: 'सर्वोदय हॉस्पिटल के सामने — ततिरी, बागपत और आसपास के गाँवों से आसान पहुँच।',
-  },
-  'home.v5t': { en: 'Clear answers first', hi: 'पहले साफ़ जवाब' },
-  'home.v5x': {
-    en: 'You hear the real condition, the work needed and the next step before you decide anything.',
-    hi: 'कोई फ़ैसला लेने से पहले गाड़ी की असली हालत, ज़रूरी काम और अगला कदम साफ़ बताया जाता है।',
-  },
-  'home.v6t': { en: 'Listed open 24 hours', hi: '24 घंटे खुला' },
-  'home.v6x': {
-    en: 'The shop is listed as open 24 hours on Google. For a particular car, a quick call ahead is best.',
-    hi: 'गूगल पर दुकान 24 घंटे खुली है। किसी खास गाड़ी के लिए पहले कॉल कर लें।',
-  },
-  'home.sellEyebrow': { en: 'Sell or exchange', hi: 'बेचें या बदलें' },
-  'home.sellHeading': { en: 'Thinking of selling your car?', hi: 'अपनी गाड़ी बेचना चाहते हैं?' },
-  'home.sellBody': {
-    en: 'Connect with MT Motors to discuss your vehicle and explore your selling options.',
-    hi: 'MT Motors से बात करें और अपनी गाड़ी के लिए सही विकल्प जानें।',
-  },
-  'home.sellOnWhatsapp': { en: 'Sell on WhatsApp', hi: 'व्हाट्सएप पर गाड़ी बेचें' },
-  'home.howItWorks': { en: 'How it works', hi: 'कैसे होता है' },
-  'home.serviceEyebrow': { en: 'Service & repair', hi: 'सर्विस और मरम्मत' },
-  'home.serviceHeading': {
-    en: 'Service, repair and breakdown assistance.',
-    hi: 'सर्विस, मरम्मत और ब्रेकडाउन मदद।',
-  },
-  'home.serviceBody': {
-    en: 'Keep your car running the way it should with practical, hands-on mechanical support from MT Motors.',
-    hi: 'MT Motors की वर्कशॉप में भरोसेमंद मैकेनिक से अपनी गाड़ी दुरुस्त रखें।',
-  },
-  'home.allServices': { en: 'All services', hi: 'सभी सर्विस' },
   'home.reviewsEyebrow': { en: 'Google reviews', hi: 'गूगल रिव्यू' },
   'home.reviewsTitle': { en: '{count} Google reviews', hi: 'गूगल पर {count} रिव्यू' },
   'home.reviewsFallback': { en: 'Reviews on Google', hi: 'गूगल पर रिव्यू' },
@@ -146,17 +81,13 @@ const DICT = {
     en: "Recent reviews are shown directly from Google Maps. We don't write or edit them.",
     hi: 'हाल के रिव्यू सीधे Google Maps से दिखाए जाते हैं। हम इन्हें लिखते या बदलते नहीं हैं।',
   },
-  'home.reviewsSnapshotText': {
-    en: 'Google Maps snapshot checked {date}. Highlights are summaries, not direct quotes; live data will replace them automatically once API access is connected.',
-    hi: 'Google Maps स्नैपशॉट {date} को देखा गया। हाइलाइट असली रिव्यू का सार हैं, सीधे उद्धरण नहीं; API जुड़ने पर लाइव डेटा अपने-आप दिखेगा।',
-  },
   'home.reviewsLoading': {
-    en: 'Read the latest reviews on Google Maps while we connect live reviews here.',
-    hi: 'यहाँ लाइव रिव्यू जुड़ने तक Google Maps पर ताज़ा रिव्यू पढ़ें।',
+    en: 'Loading reviews… You can also read them on Google Maps.',
+    hi: 'रिव्यू लोड हो रहे हैं… इन्हें Google Maps पर भी पढ़ सकते हैं।',
   },
   'home.reviewsError': {
-    en: 'Live Google reviews are unavailable. Showing the Google Maps snapshot checked {date}.',
-    hi: 'लाइव Google रिव्यू उपलब्ध नहीं हैं। {date} को देखा गया Google Maps स्नैपशॉट दिखाया जा रहा है।',
+    en: 'Reviews could not be loaded right now. Read them on Google Maps.',
+    hi: 'रिव्यू अभी लोड नहीं हो सके। इन्हें Google Maps पर पढ़ें।',
   },
   'home.reviewsEmpty': {
     en: 'No review details are displayed here yet. Read the latest reviews on Google Maps.',
@@ -166,7 +97,7 @@ const DICT = {
   'home.findEyebrow': { en: 'Find us', hi: 'हमें ढूंढें' },
   'home.findTitle': {
     en: 'Meerut Road, Tatiri — opposite Sarvodaya Hospital.',
-    hi: 'मेरठ रोड, ततिरी — सर्वोदय हॉस्पिटल के सामने।',
+    hi: 'मेरठ रोड, टटीरी — सर्वोदय हॉस्पिटल के सामने।',
   },
 
   /* --- cars ------------------------------------------------------------- */
@@ -175,8 +106,6 @@ const DICT = {
     en: 'Browse quality used cars in Baghpat.',
     hi: 'बागपत में अच्छी पुरानी गाड़ियाँ देखें।',
   },
-  'cars.inventoryOne': { en: 'car in our inventory', hi: 'गाड़ी हमारी सूची में' },
-  'cars.inventoryMany': { en: 'cars in our inventory', hi: 'गाड़ियाँ हमारी सूची में' },
   'cars.results': { en: 'Browse the cars', hi: 'गाड़ियाँ देखें' },
   'cars.search': { en: 'Search brand or model', hi: 'ब्रांड या मॉडल खोजें' },
   'cars.quick': { en: 'Quick picks', hi: 'जल्दी चुनें' },
@@ -185,8 +114,6 @@ const DICT = {
   'cars.chip3to5': { en: '₹3–5 lakh', hi: '₹3–5 लाख' },
   'cars.chip5to8': { en: '₹5–8 lakh', hi: '₹5–8 लाख' },
   'cars.chip8plus': { en: '₹8 lakh+', hi: '₹8 लाख+' },
-  'cars.chipPetrol': { en: 'Petrol', hi: 'पेट्रोल' },
-  'cars.chipDiesel': { en: 'Diesel', hi: 'डीज़ल' },
   'cars.chipAutomatic': { en: 'Automatic', hi: 'ऑटोमैटिक' },
   'cars.filters': { en: 'Filters', hi: 'फ़िल्टर' },
   'cars.hideFilters': { en: 'Hide filters', hi: 'फ़िल्टर छिपाएँ' },
@@ -195,8 +122,6 @@ const DICT = {
     hi: 'ब्रांड, साल, ईंधन और अन्य विकल्पों से सूची छाँटें।',
   },
   'cars.activeFilters': { en: 'Active filters', hi: 'चुने हुए फ़िल्टर' },
-  'cars.show': { en: 'Show', hi: 'दिखाएँ' },
-  'cars.hide': { en: 'Hide', hi: 'छिपाएँ' },
   'cars.brand': { en: 'Brand', hi: 'ब्रांड' },
   'cars.allBrands': { en: 'All brands', hi: 'सभी ब्रांड' },
   'cars.model': { en: 'Model', hi: 'मॉडल' },
@@ -251,8 +176,6 @@ const DICT = {
     hi: 'हम सिर्फ़ वही गाड़ियाँ दिखाते हैं जो सच में खड़ी हैं। मैसेज करें, हम बताएँगे क्या आ रहा है।',
   },
   'cars.sellInstead': { en: 'Sell your car instead', hi: 'अपनी गाड़ी बेचें' },
-  'cars.anyBudget': { en: 'Any budget', hi: 'कोई भी बजट' },
-  'cars.anyYear': { en: 'Any year', hi: 'कोई भी साल' },
 
   /* --- status / cards --------------------------------------------------- */
   'status.available': { en: 'Available', hi: 'उपलब्ध' },
@@ -291,10 +214,6 @@ const DICT = {
   'cd.description': { en: 'Description', hi: 'जानकारी' },
   'cd.features': { en: 'Features', hi: 'फ़ीचर' },
   'cd.interested': { en: 'Interested in this car?', hi: 'यह गाड़ी पसंद आई?' },
-  'cd.interestedText': {
-    en: 'Message us on WhatsApp or call {phone}. Say “{name}” and we will share the latest price and availability.',
-    hi: 'व्हाट्सएप पर मैसेज करें या {phone} पर कॉल करें। “{name}” बोलें, हम ताज़ा कीमत और उपलब्धता बताएँगे।',
-  },
   'cd.otherCars': { en: 'See other cars', hi: 'दूसरी गाड़ियाँ देखें' },
   'cd.gallery': { en: 'Open photos', hi: 'फोटो देखें' },
   'cd.noPhotos': { en: 'No photos available', hi: 'फोटो उपलब्ध नहीं' },
@@ -323,8 +242,8 @@ const DICT = {
   /* --- sell ------------------------------------------------------------- */
   'sell.h1': { en: 'Sell your car in Baghpat', hi: 'बागपत में अपनी गाड़ी बेचें' },
   'sell.lede': {
-    en: 'Fill 5 easy details and send them on WhatsApp. We will call you back and talk about the price.',
-    hi: 'बस 5 आसान जानकारी भरें और व्हाट्सएप पर भेजें। हम आपको कॉल करके कीमत पर बात करेंगे।',
+    en: 'Fill in a few easy details and send them on WhatsApp. We will call you back and talk about the price.',
+    hi: 'बस कुछ आसान जानकारी भरें और व्हाट्सएप पर भेजें। हम आपको कॉल करके कीमत पर बात करेंगे।',
   },
   'sell.formTitle': { en: 'Your car details', hi: 'अपनी गाड़ी की जानकारी' },
   'sell.formHint': {
@@ -349,7 +268,6 @@ const DICT = {
     hi: 'चैट में सारी जानकारी भर जाएगी — बस भेजें दबाएँ।',
   },
   'sell.callInstead': { en: 'Or call {phone}', hi: 'या {phone} पर कॉल करें' },
-  'sell.instant': { en: 'Just want to talk? Open WhatsApp', hi: 'सीधे बात करनी है? व्हाट्सएप खोलें' },
   'sell.stepsTitle': { en: 'How it works', hi: 'कैसे होता है' },
   'sell.step1t': { en: 'Send your car details', hi: 'गाड़ी की जानकारी भेजें' },
   'sell.step1x': {
@@ -377,7 +295,7 @@ const DICT = {
   },
 
   /* --- services --------------------------------------------------------- */
-  'svc.h1': { en: 'Car service and repair in Tatiri, Baghpat', hi: 'ततिरी, बागपत में गाड़ी की सर्विस और मरम्मत' },
+  'svc.h1': { en: 'Car service and repair in Tatiri, Baghpat', hi: 'टटीरी, बागपत में गाड़ी की सर्विस और मरम्मत' },
   'svc.lede': {
     en: 'Servicing, repairs, maintenance and breakdown help from the workshop on Meerut Road, opposite Sarvodaya Hospital.',
     hi: 'मेरठ रोड, सर्वोदय हॉस्पिटल के सामने वाली वर्कशॉप से सर्विस, मरम्मत, मेंटेनेंस और ब्रेकडाउन मदद।',
@@ -387,7 +305,7 @@ const DICT = {
   'svc.breakdownTitle': { en: 'Car broken down?', hi: 'गाड़ी खराब हो गई?' },
   'svc.breakdownText': {
     en: 'If your car will not start or has stopped around Tatiri, Baghpat or Meerut Road, call MT Motors. Tell us where you are and what the car is doing.',
-    hi: 'अगर गाड़ी स्टार्ट नहीं हो रही या ततिरी, बागपत या मेरठ रोड पर रुक गई है, तो MT Motors पर कॉल करें। बताएँ आप कहाँ हैं और गाड़ी क्या कर रही है।',
+    hi: 'अगर गाड़ी स्टार्ट नहीं हो रही या टटीरी, बागपत या मेरठ रोड पर रुक गई है, तो MT Motors पर कॉल करें। बताएँ आप कहाँ हैं और गाड़ी क्या कर रही है।',
   },
   'svc.callHelp': { en: 'Call for help', hi: 'मदद के लिए कॉल करें' },
   'svc.waBreakdown': { en: 'WhatsApp: I need help', hi: 'व्हाट्सएप: मदद चाहिए' },
@@ -459,7 +377,7 @@ const DICT = {
   /* --- footer ----------------------------------------------------------- */
   'footer.blurb': {
     en: 'Used cars, car purchase and a full-service workshop in Tatiri, Baghpat.',
-    hi: 'पुरानी गाड़ियाँ, गाड़ी खरीद और पूरी सर्विस वर्कशॉप — ततिरी, बागपत।',
+    hi: 'पुरानी गाड़ियाँ, गाड़ी खरीद और पूरी सर्विस वर्कशॉप — टटीरी, बागपत।',
   },
   'footer.explore': { en: 'Explore', hi: 'देखें' },
   'footer.about': { en: 'About MT Motors', hi: 'MT Motors के बारे में' },

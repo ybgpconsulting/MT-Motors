@@ -1,9 +1,20 @@
 /* MT Motors service worker — app shell + offline fallback.
    Admin and API traffic is never cached. */
 
-const VERSION = 'mt-motors-v1';
+const VERSION = 'mt-motors-v2';
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
+const PAGE_CACHE = `${VERSION}-pages`;
+const MAX_ASSETS = 150;
+const MAX_PAGES = 20;
+
+/** Saves a response and drops the oldest ones, so the phone's storage does not fill up. */
+async function save(name, limit, request, response) {
+  const cache = await caches.open(name);
+  await cache.put(request, response);
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - limit)).map((key) => cache.delete(key)));
+}
 
 const SHELL = [
   '/offline.html',
@@ -29,7 +40,7 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => !key.startsWith(VERSION)).map((key) => caches.delete(key))),
+        Promise.all(keys.filter((key) => !key.startsWith(`${VERSION}-`)).map((key) => caches.delete(key))),
       )
       .then(() => self.clients.claim()),
   );
@@ -58,10 +69,10 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then(async (response) => {
+        .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            await caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
+            event.waitUntil(save(PAGE_CACHE, MAX_PAGES, request, copy).catch(() => undefined));
           }
           return response;
         })
@@ -84,11 +95,11 @@ self.addEventListener('fetch', (event) => {
           .then((response) => {
             if (response.ok) {
               const copy = response.clone();
-              caches.open(ASSET_CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
+              event.waitUntil(save(ASSET_CACHE, MAX_ASSETS, request, copy).catch(() => undefined));
             }
             return response;
           })
-          .catch(() => cached);
+          .catch(() => Response.error());
       }),
     );
   }

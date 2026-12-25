@@ -68,7 +68,7 @@ export function carMeta(car: Car, settings: Settings, siteUrl: string): PageMeta
     ogImageAlt: car.images[0]
       ? car.images[0].alt || `${name} at ${settings.businessName}`
       : undefined,
-    noindex: car.status === 'inactive',
+    noindex: car.status === 'inactive' || (car.status === 'sold' && !car.showInSoldGallery),
   };
 }
 
@@ -134,5 +134,3 @@ export function pageMeta(pathname: string, settings: Settings, siteUrl: string):
     noindex: true,
   };
 }
-
-export const SITE_PAGES = ['/', '/about', '/cars', '/sell', '/services', '/contact', '/sold'] as const;

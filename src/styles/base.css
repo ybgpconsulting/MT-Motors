@@ -21,7 +21,7 @@
   --text: #f4f5f7;
   --text-2: #c9cfd7;
   --muted: #98a0ab;
-  --faint: #6d757f;
+  --faint: #8d959f;
 
   /* Accents */
   --accent: #c8a46a;
@@ -262,12 +262,6 @@ p {
   max-width: 62ch;
 }
 
-.divider {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--line-strong), transparent);
-  border: 0;
-}
-
 .stack {
   display: grid;
   gap: 16px;
@@ -278,10 +272,6 @@ p {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-
-.spacer {
-  flex: 1;
 }
 
 .sr-only {
@@ -456,13 +446,6 @@ p {
   background: linear-gradient(180deg, var(--surface-2), var(--surface));
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-}
-
-.glass {
-  background: var(--glass);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid var(--line);
 }
 
 .chip {

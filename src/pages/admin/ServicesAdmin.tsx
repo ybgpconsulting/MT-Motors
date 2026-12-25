@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { Service } from '../../../shared/types';
 import { Plus, Trash } from '../../components/icons';
 import { api } from '../../lib/api';
@@ -52,6 +52,7 @@ function ServiceEditor({
   const [state, setState] = useState<Draft>(draft);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const uid = useId();
   const isNew = !draft.id;
 
   useEffect(() => {
@@ -112,8 +113,8 @@ function ServiceEditor({
 
       <div className="form-grid form-grid--2">
         <div className="field">
-          <label>Title</label>
-          <input
+          <label htmlFor={`${uid}-title`}>Title</label>
+          <input id={`${uid}-title`}
             className="input"
             value={state.title}
             onChange={(event) => set('title', event.target.value)}
@@ -122,8 +123,8 @@ function ServiceEditor({
           />
         </div>
         <div className="field">
-          <label>Order</label>
-          <input
+          <label htmlFor={`${uid}-order`}>Order</label>
+          <input id={`${uid}-order`}
             className="input"
             inputMode="numeric"
             value={state.sortOrder}
@@ -133,8 +134,8 @@ function ServiceEditor({
       </div>
 
       <div className="field">
-        <label>Summary</label>
-        <input
+        <label htmlFor={`${uid}-summary`}>Summary</label>
+        <input id={`${uid}-summary`}
           className="input"
           value={state.summary}
           onChange={(event) => set('summary', event.target.value)}
@@ -144,8 +145,8 @@ function ServiceEditor({
       </div>
 
       <div className="field">
-        <label>Description</label>
-        <textarea
+        <label htmlFor={`${uid}-description`}>Description</label>
+        <textarea id={`${uid}-description`}
           className="textarea"
           rows={5}
           value={state.description}

@@ -8,6 +8,7 @@ import { Reveal } from '../components/Reveal';
 import { CardSkeletons, EmptyState } from '../components/ui';
 import { ChevronDown, Close, Search, WhatsApp } from '../components/icons';
 import { api } from '../lib/api';
+import { initialData, isInitialDataFresh } from '../lib/initial-data';
 import { useContact } from '../lib/contact';
 import type { TKey } from '../lib/i18n';
 import { useLang } from '../lib/i18n';
@@ -41,7 +42,7 @@ export function Cars() {
   const contact = useContact();
   const { t, wa } = useLang();
   const [params, setParams] = useSearchParams();
-  const [cars, setCars] = useState<Car[] | null>(null);
+  const [cars, setCars] = useState<Car[] | null>(initialData.cars ?? null);
   const [error, setError] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -49,8 +50,8 @@ export function Cars() {
   usePageMeta(pageMeta('/cars', settings, window.location.origin));
 
   useEffect(() => {
+    if (initialData.cars && isInitialDataFresh()) return;
     let cancelled = false;
-    setCars(null);
     setError(null);
     api
       .cars('?perPage=200')
@@ -58,7 +59,7 @@ export function Cars() {
         if (!cancelled) setCars(payload.cars);
       })
       .catch((err: Error) => {
-        if (!cancelled) setError(err.message);
+        if (!cancelled && !initialData.cars) setError(err.message);
       });
     return () => {
       cancelled = true;
@@ -102,6 +103,7 @@ export function Cars() {
       makes.add(car.make);
       models.add(`${car.make}|||${car.model}`);
       if (car.fuelType) fuels.add(car.fuelType);
+      if (car.fuelType === 'Petrol + CNG') fuels.add('CNG');
       if (car.transmission) transmissions.add(car.transmission);
       if (car.bodyType) bodies.add(car.bodyType);
       const year = effectiveYear(car);
@@ -146,7 +148,8 @@ export function Cars() {
       if (status === 'reserved' && car.status !== 'reserved') return false;
       if (make && car.make !== make) return false;
       if (model && car.model !== model) return false;
-      if (fuel && car.fuelType !== fuel) return false;
+      // A petrol car with a CNG kit is still a CNG car to a buyer.
+      if (fuel && car.fuelType !== fuel && !(fuel === 'CNG' && car.fuelType === 'Petrol + CNG')) return false;
       if (transmission && car.transmission !== transmission) return false;
       if (body && car.bodyType !== body) return false;
       if (minPrice && (car.price === null || car.price < minPrice)) return false;

@@ -84,6 +84,13 @@ export function Contact() {
                 </div>
               </div>
 
+              {settings.email ? (
+                <p>
+                  <span className="contact-list__label">{t('common.email')}</span>{' '}
+                  <a href={`mailto:${settings.email}`}>{settings.email}</a>
+                </p>
+              ) : null}
+
               <div className="row">
                 <a className="btn btn--ghost" href={mapsDirectionsUrl(settings.mapsQuery)} target="_blank" rel="noopener noreferrer">
                   {t('common.directions')}

@@ -22,7 +22,7 @@ export function About() {
           <p>
             {pick(
               'MT Motors is a used-car dealership and car service and repair centre in Tatiri, Baghpat, Uttar Pradesh.',
-              'MT Motors तातिरी, बागपत, उत्तर प्रदेश में सेकंड-हैंड कारों की डीलरशिप और कार सर्विस व मरम्मत केंद्र है।',
+              'MT Motors टटीरी, बागपत, उत्तर प्रदेश में सेकंड-हैंड कारों की डीलरशिप और कार सर्विस व मरम्मत केंद्र है।',
             )}
           </p>
         </div>
@@ -61,7 +61,7 @@ export function About() {
               <p>
                 {pick(
                   'Contact the workshop in Tatiri for car servicing, repairs and breakdown assistance.',
-                  'कार सर्विस, मरम्मत और ब्रेकडाउन सहायता के लिए तातिरी स्थित वर्कशॉप से संपर्क करें।',
+                  'कार सर्विस, मरम्मत और ब्रेकडाउन सहायता के लिए टटीरी स्थित वर्कशॉप से संपर्क करें।',
                 )}
               </p>
               <Link className="link-arrow" to="/services">
@@ -78,7 +78,7 @@ export function About() {
             <h2 className="h2">{pick('Visit or contact MT Motors', 'MT Motors आएँ या संपर्क करें')}</h2>
             <p>{addressLine(settings)}</p>
             <p className="hours-pill">
-              <Clock size={14} /> {settings.hours}
+              <Clock size={14} /> {pick(settings.hours, '24 घंटे खुला')}
             </p>
             <div className="row">
               <a className="btn btn--primary" href={call.href} onClick={call.onClick}>

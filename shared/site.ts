@@ -24,14 +24,8 @@ export const BUSINESS = {
   googleProfileUrl: `https://www.google.com/maps/search/?api=1&query=MT%20Motors&query_place_id=${GOOGLE_PLACE_ID}`,
   justdialUrl:
     'https://www.justdial.com/Baghpat/MT-Motors-Tatiri/9999PX121-X121-231013205856-A9A3_BZDET',
-  reviewsCount: 44,
   mapsQuery: 'MT Motors, Meerut Road, Opposite Sarvodaya Hospital, Tatiri, Baghpat, Uttar Pradesh 250601',
 } as const;
-
-export function fullAddressLine(): string {
-  const a = BUSINESS.address;
-  return `${a.plusCode}, ${a.line1}, ${a.area}, ${a.city}, ${a.state} – ${a.postalCode}, ${a.country}`;
-}
 
 export function mapsEmbedUrl(query: string): string {
   return `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
@@ -56,38 +50,11 @@ export function waHref(number: string, message: string): string {
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
-const WA_INTRO = 'Namaste MT Motors, maine aapki website visit ki hai.';
-
-export const WA_MESSAGES = {
-  carEnquiry: (carName: string, url: string) =>
-    `${WA_INTRO} Mujhe ${carName} mein interest hai. Please iska latest price aur details share karein.\nWebsite link: ${url}`,
-  sellCar: `${WA_INTRO} Main apni car sell karna chahta/chahti hoon. Please next steps batayein.`,
-  sellCarLong: `${WA_INTRO} Main apni car sell karna chahta/chahti hoon. Please selling process ke baare mein guide karein.`,
-  repair: `${WA_INTRO} Mujhe car servicing ya repair ke baare mein help chahiye. Please guide karein.`,
-  breakdown: `${WA_INTRO} Meri car breakdown ho gayi hai. Please mujhe call karein.`,
-  general: `${WA_INTRO} Mujhe cars aur services ke baare mein jankari chahiye.`,
-  finance: `${WA_INTRO} Mujhe website par listed ek car ke finance options ke baare mein jankari chahiye.`,
-} as const;
-
 const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
 export function formatPrice(value: number | null | undefined): string {
   if (value === null || value === undefined) return 'Price on request';
   return `₹${inr.format(value)}`;
-}
-
-/** Compact Indian price label used on cards: ₹7.25 Lakh / ₹1.15 Crore. */
-export function formatPriceShort(value: number | null | undefined): string {
-  if (value === null || value === undefined) return 'Price on request';
-  if (value >= 10000000) {
-    const crore = value / 10000000;
-    return `₹${crore.toFixed(crore >= 10 ? 1 : 2).replace(/\.00$/, '')} Crore`;
-  }
-  if (value >= 100000) {
-    const lakh = value / 100000;
-    return `₹${lakh.toFixed(lakh >= 10 ? 1 : 2).replace(/\.00$/, '')} Lakh`;
-  }
-  return formatPrice(value);
 }
 
 export function formatKm(value: number | null | undefined): string {
@@ -101,6 +68,22 @@ export function formatNumber(value: number): string {
 
 export function carName(car: { make: string; model: string; variant?: string | null }): string {
   return [car.make, car.model, car.variant].filter(Boolean).join(' ');
+}
+
+const STATE_BY_RTO: Record<string, string> = {
+  AP: 'Andhra Pradesh', AR: 'Arunachal Pradesh', AS: 'Assam', BR: 'Bihar', CG: 'Chhattisgarh', CH: 'Chandigarh',
+  DD: 'Dadra & Nagar Haveli and Daman & Diu', DL: 'Delhi', GA: 'Goa', GJ: 'Gujarat', HP: 'Himachal Pradesh',
+  HR: 'Haryana', JH: 'Jharkhand', JK: 'Jammu & Kashmir', KA: 'Karnataka', KL: 'Kerala', LA: 'Ladakh',
+  MH: 'Maharashtra', ML: 'Meghalaya', MN: 'Manipur', MP: 'Madhya Pradesh', MZ: 'Mizoram', NL: 'Nagaland',
+  OD: 'Odisha', OR: 'Odisha', PB: 'Punjab', PY: 'Puducherry', RJ: 'Rajasthan', SK: 'Sikkim', TN: 'Tamil Nadu',
+  TR: 'Tripura', TS: 'Telangana', TG: 'Telangana', UK: 'Uttarakhand', UA: 'Uttarakhand', UP: 'Uttar Pradesh',
+  WB: 'West Bengal',
+};
+
+/** Turns a number-plate code typed as the state (DL9C, UP-17) into the state's name. */
+export function normaliseState(value: string): string {
+  const code = /^([a-z]{2})(?:[\s-]*\d{1,2}[a-z]{0,3})?$/i.exec(value.trim())?.[1].toUpperCase();
+  return (code && STATE_BY_RTO[code]) || value.trim();
 }
 
 export function slugify(input: string): string {

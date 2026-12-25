@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AlertTriangle, Close, Upload } from '../../components/icons';
 import { api } from '../../lib/api';
 import { prepareImage } from '../../lib/image';
+import { useDialog } from '../../lib/useDialog';
 
 export interface ToastState {
   message: string;
@@ -52,19 +53,12 @@ export function Confirm({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
+  const ref = useDialog<HTMLDivElement>(open, onCancel);
 
   if (!open) return null;
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="modal" ref={ref} role="dialog" aria-modal="true" aria-label={title}>
       <div className="modal__panel">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <h2>{title}</h2>
@@ -145,22 +139,30 @@ export function MediaUpload({
             className="input"
             value={value}
             onChange={(event) => onChange(event.target.value)}
-            placeholder="/img/hero-poster.jpg or https://…"
+            aria-label={label}
+            placeholder="Upload an image"
           />
-          <label className="btn btn--ghost btn--sm" style={{ justifySelf: 'start', cursor: 'pointer' }}>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            style={{ justifySelf: 'start' }}
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+          >
             <Upload size={15} /> {busy ? 'Uploading…' : 'Upload image'}
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={(event) => void handleFiles(event.target.files)}
-            />
-          </label>
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            hidden
+            aria-label={`Upload: ${label}`}
+            onChange={(event) => void handleFiles(event.target.files)}
+          />
         </div>
       </div>
       {hint ? <span className="field__hint">{hint}</span> : null}
-      {error ? <span className="field__error">{error}</span> : null}
+      {error ? <span className="field__error" role="alert">{error}</span> : null}
     </div>
   );
 }

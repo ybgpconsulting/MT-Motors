@@ -162,13 +162,13 @@ export function Overview() {
           </div>
           <div className="card__body stack" style={{ gap: 12 }}>
             <p className="admin-help">
-              Add a car with photos and it appears on the homepage (if featured) and in the inventory immediately. Sold
+              Add a car with photos and it appears on the homepage (featured cars, or the newest when none are featured) and in the inventory immediately. Sold
               and inactive listings never appear in the available inventory.
             </p>
             <ul className="checklist" style={{ fontSize: '0.85rem' }}>
               <li>Upload at least 3 clear photos per car</li>
               <li>Set the primary photo — it is used on cards and social previews</li>
-              <li>Fill the SEO title and description for the detail page</li>
+              <li>Check the state, year and kilometres before publishing</li>
               <li>Mark a car reserved while a deal is in progress</li>
               <li>Mark it sold to remove it from inventory automatically</li>
             </ul>

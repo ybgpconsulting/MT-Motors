@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { TKey } from '../lib/i18n';
 import { useContact } from '../lib/contact';
 import { useLang } from '../lib/i18n';
 import { useSite } from '../lib/site-context';
+import { useDialog } from '../lib/useDialog';
 import { LanguageSwitch } from './LanguageSwitch';
 import { BrandLogo } from './BrandLogo';
 import { ArrowRight, Close, Menu, Phone, WhatsApp } from './icons';
@@ -13,6 +14,7 @@ const NAV_ITEMS: { label: TKey; href: string }[] = [
   { label: 'nav.cars', href: '/cars' },
   { label: 'nav.sell', href: '/sell' },
   { label: 'nav.services', href: '/services' },
+  { label: 'nav.about', href: '/about' },
   { label: 'nav.contact', href: '/contact' },
 ];
 
@@ -28,7 +30,7 @@ export function Header() {
   const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useDialog<HTMLDivElement>(open, () => setOpen(false));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -40,21 +42,6 @@ export function Header() {
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   const whatsapp = contact.waAction(wa.general);
   const call = contact.callAction();
@@ -104,7 +91,7 @@ export function Header() {
       </header>
 
       {open ? (
-        <div className="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label={t('nav.openMenu')}>
+        <div className="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label={t('nav.quick')} ref={menuRef}>
           <div className="mobile-menu__head">
             <span className="brand">
               <BrandLogo />
@@ -114,7 +101,6 @@ export function Header() {
               className="menu-toggle"
               onClick={() => setOpen(false)}
               aria-label={t('nav.closeMenu')}
-              ref={closeRef}
             >
               <Close size={19} />
             </button>

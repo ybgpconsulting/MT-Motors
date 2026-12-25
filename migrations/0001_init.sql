@@ -1,5 +1,5 @@
 -- MT Motors — initial schema
--- Applied with: npx wrangler d1 migrations apply mt-motors-db --local
+-- Applied automatically when the server starts.
 
 CREATE TABLE IF NOT EXISTS admins (
   id            TEXT PRIMARY KEY,
@@ -69,7 +69,7 @@ CREATE INDEX IF NOT EXISTS idx_cars_created ON cars(created_at DESC);
 CREATE TABLE IF NOT EXISTS car_images (
   id         TEXT PRIMARY KEY,
   car_id     TEXT NOT NULL REFERENCES cars(id) ON DELETE CASCADE,
-  r2_key     TEXT NOT NULL,
+  file_key   TEXT NOT NULL,
   alt        TEXT NOT NULL DEFAULT '',
   width      INTEGER,
   height     INTEGER,

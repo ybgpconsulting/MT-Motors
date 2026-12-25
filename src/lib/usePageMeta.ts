@@ -21,14 +21,14 @@ function setTag(selector: string, create: () => HTMLElement, apply: (el: HTMLEle
 }
 
 /**
- * Keeps document metadata in sync during client-side navigation. The Worker
+ * Keeps document metadata in sync during client-side navigation. The server
  * already renders the correct tags for the first load (crawlers see those);
  * this covers in-app route changes.
  */
 export function usePageMeta({ title, description, canonical, noindex, ogImage, ogImageAlt }: Meta) {
   const { settings } = useSite();
   // Keep the admin-configured title suffix in sync during client navigation,
-  // exactly as the Worker does for the first (crawlable) response.
+  // exactly as the server does for the first (crawlable) response.
   const finalTitle = applyTitleSuffix(title, settings);
 
   useEffect(() => {

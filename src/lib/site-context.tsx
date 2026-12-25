@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { DEFAULT_SETTINGS } from '../../shared/defaults';
 import type { Car, PublicBootstrap, Service, Settings } from '../../shared/types';
 import { api } from './api';
+import { initialData } from './initial-data';
 
 interface SiteState {
   settings: Settings;
@@ -53,8 +54,8 @@ function applyAccent(hex: string) {
 }
 
 export function SiteProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<PublicBootstrap | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<PublicBootstrap | null>(initialData.bootstrap ?? null);
+  const [loading, setLoading] = useState(!initialData.bootstrap);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -79,7 +80,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  useEffect(() => load(), [load]);
+  useEffect(() => (initialData.bootstrap ? undefined : load()), [load]);
 
   const settings = data?.settings ?? DEFAULT_SETTINGS;
 

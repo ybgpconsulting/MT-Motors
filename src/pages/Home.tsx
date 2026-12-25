@@ -22,34 +22,6 @@ import { api } from '../lib/api';
 import { useSite } from '../lib/site-context';
 import { usePageMeta } from '../lib/usePageMeta';
 
-const GOOGLE_REVIEW_SNAPSHOT_CHECKED_ON = '9 Dec 2026';
-
-const GOOGLE_REVIEW_SNAPSHOT: GoogleReviewsResponse = {
-  rating: 5,
-  totalReviews: 44,
-  googleMapsUri: null,
-  reviews: [
-    {
-      id: 'google-review-snapshot-ankit-sharma',
-      author: 'Ankit sharma',
-      authorUrl: null,
-      rating: 5,
-      text: 'Helped a driver after a flat tyre on the Delhi–Dehradun expressway.',
-      relativeTime: null,
-      publishedAt: null,
-    },
-    {
-      id: 'google-review-snapshot-rajiv-kumar',
-      author: 'rajiv kumar',
-      authorUrl: null,
-      rating: 5,
-      text: 'Provided roadside service in about 20 minutes after a highway breakdown.',
-      relativeTime: null,
-      publishedAt: null,
-    },
-  ],
-};
-
 export function Home() {
   const { settings, featured, inventory, loading, error: siteError } = useSite();
   const { t, pick, wa } = useLang();
@@ -107,15 +79,10 @@ export function Home() {
 
   const waGeneral = contact.waAction(wa.general);
   const call = contact.callAction();
-  const reviewCount = googleReviews ? googleReviews.totalReviews : GOOGLE_REVIEW_SNAPSHOT.totalReviews;
-  const reviewRating = googleReviews ? googleReviews.rating : GOOGLE_REVIEW_SNAPSHOT.rating;
-  const reviewCards = googleReviews ? googleReviews.reviews : GOOGLE_REVIEW_SNAPSHOT.reviews;
+  const reviewCount = googleReviews?.totalReviews ?? 0;
+  const reviewRating = googleReviews?.rating ?? null;
+  const reviewCards = googleReviews?.reviews ?? [];
   const googleMapsUrl = googleReviews?.googleMapsUri ?? settings.reviews.googleUrl;
-  const reviewsDescription = googleReviews
-    ? t('home.reviewsText')
-    : reviewsError
-      ? t('home.reviewsError', { date: GOOGLE_REVIEW_SNAPSHOT_CHECKED_ON })
-      : t('home.reviewsSnapshotText', { date: GOOGLE_REVIEW_SNAPSHOT_CHECKED_ON });
 
   return (
     <>
@@ -220,10 +187,10 @@ export function Home() {
                           <span className="review-summary__rating">
                             <Star size={16} /> {reviewRating.toFixed(1)}
                           </span>
-                          <span>{reviewsDescription}</span>
+                          <span>{t('home.reviewsText')}</span>
                         </span>
                       ) : (
-                        reviewsDescription
+                        t('home.reviewsText')
                       )}
                     </p>
                   ) : null}

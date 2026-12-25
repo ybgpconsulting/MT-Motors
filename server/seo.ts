@@ -27,6 +27,7 @@ export function dealerSchema(settings: Settings, siteUrl: string): Record<string
     name: settings.businessName,
     url: `${siteUrl}/`,
     telephone: settings.phone,
+    ...(settings.email ? { email: settings.email } : {}),
     image: absolute(siteUrl, settings.seo.ogImage),
     description: settings.seo.defaultDescription,
     address: {
@@ -42,7 +43,7 @@ export function dealerSchema(settings: Settings, siteUrl: string): Record<string
       { '@type': 'Place', name: 'Tatiri' },
     ],
     ...(openAllDay ? { openingHoursSpecification } : {}),
-    sameAs: [settings.googleProfileUrl, settings.justdialUrl, settings.social.instagram, settings.social.facebook]
+    sameAs: [settings.googleProfileUrl, settings.justdialUrl, settings.social.instagram, settings.social.facebook, settings.social.youtube]
       .filter((url): url is string => Boolean(url)),
     makesOffer: [
       { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Used car sales', areaServed: 'Baghpat' } },
@@ -390,6 +391,7 @@ export function robotsTxt(siteUrl: string): string {
 Allow: /
 Disallow: /admin
 Disallow: /api/
+Allow: /api/public/
 
 Sitemap: ${siteUrl}/sitemap.xml
 

@@ -32,30 +32,13 @@ export const DEFAULT_SETTINGS: Settings = {
     youtube: '',
   },
   hero: {
-    enabled: true,
     headline: 'Find Your Next Car.',
     highlight: 'With Confidence.',
-    subheadline:
-      'Browse pre-owned cars at MT Motors, compare the key details and speak directly with our team.',
-    videoUrl: '',
-    videoUrlMobile: '',
-    posterUrl: '/img/hero-poster.jpg',
-    posterMobileUrl: '',
   },
   announcement: {
     enabled: false,
     text: '',
     href: '',
-  },
-  sellBanner: {
-    heading: 'Thinking of Selling Your Car?',
-    body: 'Connect with MT Motors to discuss your vehicle and explore your selling options.',
-    imageUrl: '/img/category-sell.jpg',
-  },
-  serviceBanner: {
-    heading: 'Service, repair and breakdown assistance.',
-    body: 'Keep your car running the way it should with practical, hands-on mechanical support from MT Motors.',
-    imageUrl: '/img/category-service.jpg',
   },
   seo: {
     titleSuffix: 'MT Motors',
@@ -65,7 +48,6 @@ export const DEFAULT_SETTINGS: Settings = {
     ogImage: '/img/mt-motors-og.png',
   },
   reviews: {
-    googleCount: BUSINESS.reviewsCount,
     googleUrl: BUSINESS.googleProfileUrl,
   },
   branding: {

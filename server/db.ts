@@ -43,7 +43,7 @@ export interface CarRow {
 export interface ImageRow {
   id: string;
   car_id: string;
-  r2_key: string;
+  file_key: string;
   alt: string;
   width: number | null;
   height: number | null;
@@ -87,7 +87,7 @@ function parseFeatures(raw: string | null): string[] {
 export function mapImage(row: ImageRow): CarImage {
   return {
     id: row.id,
-    url: mediaUrl(row.r2_key),
+    url: mediaUrl(row.file_key),
     alt: row.alt ?? '',
     width: row.width,
     height: row.height,
@@ -137,12 +137,8 @@ export async function loadImages(env: Env, carIds: string[]): Promise<Map<string
   for (let i = 0; i < unique.length; i += 90) chunks.push(unique.slice(i, i + 90));
   for (const chunk of chunks) {
     const placeholders = chunk.map(() => '?').join(',');
-    const result = await env.DB.prepare(
-      `SELECT * FROM car_images WHERE car_id IN (${placeholders}) ORDER BY sort_order ASC, created_at ASC`,
-    )
-      .bind(...chunk)
-      .all<ImageRow>();
-    for (const row of result.results ?? []) {
+    const result = await env.db.all<ImageRow>(`SELECT * FROM car_images WHERE car_id IN (${placeholders}) ORDER BY sort_order ASC, created_at ASC`, [...chunk]);
+    for (const row of result) {
       const list = grouped.get(row.car_id) ?? [];
       list.push(row);
       grouped.set(row.car_id, list);
@@ -157,9 +153,9 @@ export async function carsWithImages(env: Env, rows: CarRow[]): Promise<Car[]> {
 }
 
 export async function getSettings(env: Env): Promise<Settings> {
-  const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'site'").first<{
+  const row = await env.db.first<{
     value: string;
-  }>();
+  }>("SELECT value FROM settings WHERE key = 'site'");
   if (!row) return resolveSettings({});
   try {
     return resolveSettings(JSON.parse(row.value));
@@ -169,12 +165,8 @@ export async function getSettings(env: Env): Promise<Settings> {
 }
 
 export async function saveSettings(env: Env, settings: Settings): Promise<void> {
-  await env.DB.prepare(
-    `INSERT INTO settings (key, value, updated_at) VALUES ('site', ?, ?)
-       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-  )
-    .bind(JSON.stringify(settings), new Date().toISOString())
-    .run();
+  await env.db.run(`INSERT INTO settings (key, value, updated_at) VALUES ('site', ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [JSON.stringify(settings), new Date().toISOString()]);
 }
 
 export function mapService(row: ServiceRow): Service {
@@ -194,16 +186,16 @@ export async function getServices(env: Env, onlyVisible = true): Promise<Service
   const sql = onlyVisible
     ? 'SELECT * FROM services WHERE visible = 1 ORDER BY sort_order ASC, title ASC'
     : 'SELECT * FROM services ORDER BY sort_order ASC, title ASC';
-  const result = await env.DB.prepare(sql).all<ServiceRow>();
-  return (result.results ?? []).map(mapService);
+  const result = await env.db.all<ServiceRow>(sql);
+  return result.map(mapService);
 }
 
 export async function getReviews(env: Env, onlyVisible = true): Promise<Review[]> {
   const sql = onlyVisible
     ? 'SELECT * FROM reviews WHERE visible = 1 ORDER BY created_at DESC'
     : 'SELECT * FROM reviews ORDER BY created_at DESC';
-  const result = await env.DB.prepare(sql).all<ReviewRow>();
-  return (result.results ?? []).map((row) => ({
+  const result = await env.db.all<ReviewRow>(sql);
+  return result.map((row) => ({
     id: row.id,
     author: row.author,
     rating: row.rating,
@@ -213,6 +205,6 @@ export async function getReviews(env: Env, onlyVisible = true): Promise<Review[]
 }
 
 export async function adminCount(env: Env): Promise<number> {
-  const row = await env.DB.prepare('SELECT COUNT(*) AS count FROM admins').first<{ count: number }>();
+  const row = await env.db.first<{ count: number }>('SELECT COUNT(*) AS count FROM admins');
   return row?.count ?? 0;
 }

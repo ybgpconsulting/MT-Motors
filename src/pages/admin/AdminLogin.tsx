@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { api } from '../../lib/api';
-import { DEFAULT_SETTINGS } from '../../../shared/defaults';
 import { BrandLogo } from '../../components/BrandLogo';
 
 export function AdminLogin({
@@ -10,6 +9,9 @@ export function AdminLogin({
   setupRequired: boolean;
   onAuthenticated: () => void;
 }) {
+  const [resetting, setResetting] = useState(false);
+  /** Setup and reset both take the server's setup secret and a new password. */
+  const withSecret = setupRequired || resetting;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -26,6 +28,8 @@ export function AdminLogin({
     try {
       if (setupRequired) {
         await api.admin.setup({ email, password, confirmPassword }, setupSecret);
+      } else if (resetting) {
+        await api.admin.resetPassword({ email, password, confirmPassword }, setupSecret);
       } else {
         await api.admin.login({ email, password });
       }
@@ -42,7 +46,7 @@ export function AdminLogin({
   return (
     <div className="login-shell">
       <div className="login-shell__bg" aria-hidden>
-        <img src={DEFAULT_SETTINGS.hero.posterUrl} alt="" />
+        <img src="/img/hero-poster.jpg" alt="" />
       </div>
       <div className="login-card">
         <span className="brand">
@@ -50,11 +54,13 @@ export function AdminLogin({
         </span>
 
         <div>
-          <h1>{setupRequired ? 'Create the administrator account' : 'Sign in'}</h1>
+          <h1>{setupRequired ? 'Create the administrator account' : resetting ? 'Reset the password' : 'Sign in'}</h1>
           <p>
             {setupRequired
-              ? 'Enter the one-time setup secret provided by the site operator, then create the administrator account. The password is hashed before it is stored.'
-              : 'Manage the car inventory, services and site settings.'}
+              ? 'Enter the setup secret (ADMIN_SETUP_SECRET in the hosting settings), then create the administrator account. The password is hashed before it is stored.'
+              : resetting
+                ? 'Enter the setup secret (ADMIN_SETUP_SECRET in the hosting settings) and choose a new password.'
+                : 'Manage the car inventory, services and site settings.'}
           </p>
         </div>
 
@@ -65,9 +71,9 @@ export function AdminLogin({
         ) : null}
 
         <form onSubmit={submit}>
-          {setupRequired ? (
+          {withSecret ? (
             <div className="field">
-              <label htmlFor="admin-setup-secret">One-time setup secret</label>
+              <label htmlFor="admin-setup-secret">Setup secret</label>
               <input
                 id="admin-setup-secret"
                 className="input"
@@ -103,20 +109,20 @@ export function AdminLogin({
               id="admin-password"
               className="input"
               type="password"
-              autoComplete={setupRequired ? 'new-password' : 'current-password'}
+              autoComplete={withSecret ? 'new-password' : 'current-password'}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
-              minLength={setupRequired ? 10 : undefined}
+              minLength={withSecret ? 10 : undefined}
               aria-invalid={Boolean(fields.password)}
             />
-            {setupRequired ? (
+            {withSecret ? (
               <span className="field__hint">At least 10 characters. Use a passphrase you do not use elsewhere.</span>
             ) : null}
             {fields.password ? <span className="field__error">{fields.password}</span> : null}
           </div>
 
-          {setupRequired ? (
+          {withSecret ? (
             <div className="field">
               <label htmlFor="admin-confirm">Confirm password</label>
               <input
@@ -137,12 +143,27 @@ export function AdminLogin({
 
           <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
             {busy ? <span className="spinner" /> : null}
-            {busy ? 'Please wait…' : setupRequired ? 'Create account' : 'Sign in'}
+            {busy ? 'Please wait…' : setupRequired ? 'Create account' : resetting ? 'Set new password' : 'Sign in'}
           </button>
         </form>
 
         <div className="login-foot">
-          <span>{setupRequired ? 'First-time setup' : 'Secure session · HttpOnly cookie'}</span>
+          {setupRequired ? (
+            <span>First-time setup</span>
+          ) : (
+            <button
+              type="button"
+              className="btn btn--quiet btn--sm"
+              onClick={() => {
+                setResetting(!resetting);
+                setPassword('');
+                setError(null);
+                setFields({});
+              }}
+            >
+              {resetting ? 'Back to sign in' : 'Forgot password?'}
+            </button>
+          )}
           <a href="/">← Back to website</a>
         </div>
       </div>

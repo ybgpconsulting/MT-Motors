@@ -16,6 +16,8 @@ import {
   WhatsApp,
 } from '../components/icons';
 import { api } from '../lib/api';
+import { initialData, isInitialDataFresh } from '../lib/initial-data';
+import { useDialog } from '../lib/useDialog';
 import { useContact } from '../lib/contact';
 import type { TKey } from '../lib/i18n';
 import { useLang } from '../lib/i18n';
@@ -34,8 +36,9 @@ export function CarDetail() {
   const { settings } = useSite();
   const contact = useContact();
   const { t, pick, wa } = useLang();
-  const [car, setCar] = useState<Car | null>(null);
-  const [loading, setLoading] = useState(true);
+  const embedded = initialData.car?.slug === slug ? (initialData.car ?? null) : null;
+  const [car, setCar] = useState<Car | null>(embedded);
+  const [loading, setLoading] = useState(!embedded);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -45,11 +48,12 @@ export function CarDetail() {
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
-    setCar(null);
-    setLoading(true);
+    setCar(embedded);
+    setLoading(!embedded);
     setNotFound(false);
     setLoadError(false);
     setIndex(0);
+    if (embedded && isInitialDataFresh()) return;
     api
       .car(slug)
       .then((payload) => {
@@ -57,8 +61,10 @@ export function CarDetail() {
       })
       .catch((error: Error & { status?: number }) => {
         if (!cancelled) {
-          if (error.status === 404) setNotFound(true);
-          else setLoadError(true);
+          if (error.status === 404) {
+            setCar(null);
+            setNotFound(true);
+          } else if (!embedded) setLoadError(true);
         }
       })
       .finally(() => {
@@ -75,28 +81,23 @@ export function CarDetail() {
     title: meta?.title ?? `Car listing | ${settings.businessName}`,
     description: meta?.description ?? settings.seo.defaultDescription,
     canonical: meta?.canonical,
-    noindex: meta?.noindex,
+    noindex: notFound || meta?.noindex,
     ogImage: meta?.ogImage,
     ogImageAlt: meta?.ogImageAlt,
   });
 
   const images = car?.images ?? [];
+  const lightboxRef = useDialog<HTMLDivElement>(lightbox, () => setLightbox(false));
 
   useEffect(() => {
     if (!lightbox) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setLightbox(false);
       if (event.key === 'ArrowRight') setIndex((current) => (current + 1) % Math.max(images.length, 1));
       if (event.key === 'ArrowLeft')
         setIndex((current) => (current - 1 + Math.max(images.length, 1)) % Math.max(images.length, 1));
     };
     document.addEventListener('keydown', onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previous;
-    };
+    return () => document.removeEventListener('keydown', onKey);
   }, [lightbox, images.length]);
 
   if (loading) {
@@ -157,7 +158,7 @@ export function CarDetail() {
   }
 
   const name = carName(car);
-  const url = window.location.href;
+  const url = `${window.location.origin}/cars/${car.slug}`;
   const whatsapp = contact.waAction(wa.carEnquiry(name, url), car.slug);
   const call = contact.callAction(car.slug);
 
@@ -190,7 +191,8 @@ export function CarDetail() {
                 <button
                   type="button"
                   className="gallery__main"
-                  onClick={() => (images.length ? setLightbox(true) : undefined)}
+                  onClick={() => setLightbox(true)}
+                  disabled={images.length === 0}
                   aria-label={images.length ? t('cd.gallery') : t('cd.noPhotos')}
                 >
                   {current ? (
@@ -206,13 +208,12 @@ export function CarDetail() {
                   )}
                 </button>
                 {images.length > 1 ? (
-                  <div className="gallery__thumbs" role="tablist" aria-label={t('common.photos')}>
+                  <div className="gallery__thumbs" role="group" aria-label={t('common.photos')}>
                     {images.map((image, i) => (
                       <button
                         key={image.id}
                         type="button"
-                        role="tab"
-                        aria-selected={i === index}
+                        aria-pressed={i === index}
                         className={`gallery__thumb ${i === index ? 'is-active' : ''}`.trim()}
                         onClick={() => setIndex(i)}
                       >
@@ -228,7 +229,6 @@ export function CarDetail() {
               <div className="stack" style={{ gap: 10 }}>
                 <span className={`badge badge--${car.status}`}>{t(STATUS_KEY[car.status])}</span>
                 <h1 style={{ fontSize: 'clamp(1.7rem, 3vw, 2.2rem)', letterSpacing: '-0.03em' }}>{name}</h1>
-                {car.variant ? <span className="muted tiny">{car.variant}</span> : null}
               </div>
 
               <div className="price-block">
@@ -332,7 +332,7 @@ export function CarDetail() {
       </section>
 
       {lightbox && current ? (
-        <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${name} — ${t('common.photos')}`}>
+        <div className="lightbox" ref={lightboxRef} role="dialog" aria-modal="true" aria-label={`${name} — ${t('common.photos')}`}>
           <div className="lightbox__bar">
             <span>
               {name} · {index + 1} / {images.length}
@@ -344,12 +344,12 @@ export function CarDetail() {
           <div className="lightbox__stage">
             <img src={current.url} alt={current.alt || `${name} — photo ${index + 1}`} />
           </div>
-          <div className="lightbox__nav">
+          {images.length > 1 ? <div className="lightbox__nav">
             <button
               type="button"
               className="icon-btn"
               onClick={() => setIndex((i) => (i - 1 + images.length) % images.length)}
-              aria-label="Previous photo"
+              aria-label={t('home.galleryPrevious')}
             >
               <ChevronLeft size={20} />
             </button>
@@ -357,11 +357,11 @@ export function CarDetail() {
               type="button"
               className="icon-btn"
               onClick={() => setIndex((i) => (i + 1) % images.length)}
-              aria-label="Next photo"
+              aria-label={t('home.galleryNext')}
             >
               <ChevronRight size={20} />
             </button>
-          </div>
+          </div> : null}
         </div>
       ) : null}
     </>

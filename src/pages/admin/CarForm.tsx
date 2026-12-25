@@ -12,6 +12,7 @@ import {
 import { carName, formatPrice } from '../../../shared/site';
 import { ArrowUpRight, Eye, Trash, Upload } from '../../components/icons';
 import { api } from '../../lib/api';
+import type { ApiError } from '../../lib/api';
 import { prepareImage } from '../../lib/image';
 import { Confirm, PageHeader, ToastHost, useToast } from './admin-ui';
 import { CAR_MODELS_BY_MAKE, CUSTOM_CAR_OPTION, getCarBodyType } from './car-catalog';
@@ -39,6 +40,8 @@ interface FormState {
   status: CarStatus;
   featured: boolean;
   showInSoldGallery: boolean;
+  seoTitle: string;
+  seoDescription: string;
 }
 
 const EMPTY: FormState = {
@@ -63,6 +66,8 @@ const EMPTY: FormState = {
   status: 'available',
   featured: false,
   showInSoldGallery: false,
+  seoTitle: '',
+  seoDescription: '',
 };
 
 const CREATE_STEPS = [
@@ -80,7 +85,7 @@ const FIELD_STEP_INDEX: Record<string, number> = {
   variant: 0,
   manufacturingYear: 0,
   registrationYear: 0,
-  condition: 1,
+  condition: 0,
   kilometers: 1,
   ownership: 1,
   fuelType: 1,
@@ -130,6 +135,8 @@ function toForm(car: Car): FormState {
     status: car.status,
     featured: car.featured,
     showInSoldGallery: car.showInSoldGallery,
+    seoTitle: car.seoTitle ?? '',
+    seoDescription: car.seoDescription ?? '',
   };
 }
 
@@ -162,6 +169,7 @@ export function CarForm() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState(false);
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [pendingImage, setPendingImage] = useState<{ id: string; url: string } | null>(null);
 
@@ -256,19 +264,15 @@ export function CarForm() {
       status: form.status,
       featured: form.featured,
       showInSoldGallery: form.showInSoldGallery,
-      seoTitle: '',
-      seoDescription: '',
+      seoTitle: form.seoTitle,
+      seoDescription: form.seoDescription,
       slug: isEdit ? car?.slug ?? '' : '',
     }),
     [car, form, isEdit],
   );
 
-  const save = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (currentStep < steps.length - 1) {
-      advanceStep();
-      return;
-    }
+  const save = async (allowDuplicate = false) => {
+    setDuplicate(false);
     setSaving(true);
     setError(null);
     setErrors({});
@@ -282,13 +286,14 @@ export function CarForm() {
         setCustomModel(customFields.model);
         showToast('Listing saved');
       } else {
-        const result = await api.admin.createCar(payload);
+        const result = await api.admin.createCar({ ...payload, allowDuplicate });
         setCar(result.car);
         setCreatedCar(result.car);
       }
     } catch (err) {
-      const typed = err as Error & { fields?: Record<string, string> };
+      const typed = err as ApiError;
       setError(typed.message);
+      setDuplicate(typed.code === 'duplicate');
       setErrors(typed.fields ?? {});
       const firstInvalidField = Object.keys(typed.fields ?? {}).find((field) => field in FIELD_STEP_INDEX);
       if (firstInvalidField) setCurrentStep(FIELD_STEP_INDEX[firstInvalidField]);
@@ -597,9 +602,27 @@ export function CarForm() {
         }
       />
 
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? (
+        <div className="alert alert--error" role="alert">
+          {error}
+          {duplicate ? (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => void save(true)} disabled={saving}>
+              Add it anyway
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
-      <form onSubmit={save} className="admin-split admin-split--car-form">
+      {/* A new car is filled in step by step; an existing one can be saved from any step. */}
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!isEdit && currentStep < steps.length - 1) advanceStep();
+          else void save();
+        }}
+        className="admin-split admin-split--car-form"
+      >
         <div className="stack" style={{ gap: 16 }}>
           <div className="car-form__progress">
             <div className="car-form__progress-label" aria-live="polite">
@@ -995,6 +1018,7 @@ export function CarForm() {
                   onChange={(event) => set('registrationState', event.target.value)}
                   placeholder="Uttar Pradesh"
                 />
+                <span className="field__hint">A plate code such as UP17 is saved as the state name.</span>
               </div>
               <div className="field">
                 <label htmlFor="engineDetails">Engine details</label>
@@ -1151,6 +1175,30 @@ export function CarForm() {
                 placeholder={'Air conditioning\nPower windows\nReverse camera'}
               />
             </div>
+            <div className="field">
+              <label htmlFor="seoTitle">Search title (optional)</label>
+              <input
+                id="seoTitle"
+                className="input"
+                value={form.seoTitle}
+                onChange={(event) => set('seoTitle', event.target.value)}
+                placeholder="Written automatically from the car details"
+                maxLength={90}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="seoDescription">Search description (optional)</label>
+              <textarea
+                id="seoDescription"
+                className="textarea"
+                rows={3}
+                value={form.seoDescription}
+                onChange={(event) => set('seoDescription', event.target.value)}
+                placeholder="Written automatically from the car details"
+                maxLength={200}
+              />
+              <span className="field__hint">What Google and WhatsApp previews show. Leave both blank unless you want your own wording.</span>
+            </div>
           </section>
 
           {isEdit && stepIndex === EDIT_STEPS.length - 1 ? photoSection : null}
@@ -1172,15 +1220,20 @@ export function CarForm() {
               </button>
             ) : null}
             {stepIndex < steps.length - 1 ? (
-              <button type="button" className="btn btn--primary btn--sm" onClick={advanceStep}>
+              <button
+                type="button"
+                className={`btn btn--sm ${isEdit ? 'btn--ghost' : 'btn--primary'}`}
+                onClick={advanceStep}
+              >
                 Next
               </button>
-            ) : (
+            ) : null}
+            {isEdit || stepIndex === steps.length - 1 ? (
               <button type="submit" className="btn btn--primary btn--sm" disabled={saving}>
                 {saving ? <span className="spinner" /> : null}
                 {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create listing'}
               </button>
-            )}
+            ) : null}
           </div>
         </div>
 

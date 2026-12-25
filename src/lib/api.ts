@@ -6,6 +6,8 @@ import type {
   Settings,
 } from '../../shared/types';
 
+export type ApiError = Error & { status: number; code?: string; fields?: Record<string, string> };
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     credentials: 'same-origin',
@@ -20,8 +22,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const message =
       (payload as { error?: string } | null)?.error ??
       (response.status === 401 ? 'Please sign in again.' : `Request failed (${response.status})`);
-    const error = new Error(message) as Error & { status: number; fields?: Record<string, string> };
+    const error = new Error(message) as ApiError;
     error.status = response.status;
+    error.code = (payload as { code?: string } | null)?.code;
     error.fields = (payload as { fields?: Record<string, string> } | null)?.fields;
     throw error;
   }
@@ -73,6 +76,13 @@ export const api = {
           'X-Admin-Setup-Secret': setupSecret,
         },
       }),
+    resetPassword: (payload: { email: string; password: string; confirmPassword: string }, setupSecret: string) =>
+      request<{ ok: true }>('/api/admin/reset-password', {
+        ...json(payload),
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Setup-Secret': setupSecret },
+      }),
+    changePassword: (payload: { currentPassword: string; password: string; confirmPassword: string }) =>
+      request<{ ok: true }>('/api/admin/password', json(payload)),
     login: (payload: { email: string; password: string }) =>
       request<{ ok: true }>('/api/admin/login', json(payload)),
     logout: () => request<{ ok: true }>('/api/admin/logout', { method: 'POST' }),

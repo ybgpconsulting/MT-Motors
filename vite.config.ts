@@ -1,13 +1,16 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],
+  // One self-contained server file: nothing to install where it runs.
+  ssr: { noExternal: true },
   build: {
-    target: 'es2020',
+    target: isSsrBuild ? 'node22' : 'es2020',
+    copyPublicDir: !isSsrBuild,
     cssCodeSplit: true,
     assetsInlineLimit: 2048,
-    rollupOptions: {
+    rollupOptions: isSsrBuild ? {} : {
       output: {
         // Keep the React runtime in its own long-lived chunk so route code
         // (including the lazy-loaded admin dashboard) can be cached separately.
@@ -29,8 +32,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     proxy: {
-      '/api': 'http://127.0.0.1:8787',
-      '/media': 'http://127.0.0.1:8787',
+      '/api': 'http://127.0.0.1:3000',
+      '/media': 'http://127.0.0.1:3000',
     },
   },
-});
+}));

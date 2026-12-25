@@ -187,29 +187,13 @@ export interface Settings {
     youtube: string;
   };
   hero: {
-    enabled: boolean;
     headline: string;
     highlight: string;
-    subheadline: string;
-    videoUrl: string;
-    videoUrlMobile: string;
-    posterUrl: string;
-    posterMobileUrl: string;
   };
   announcement: {
     enabled: boolean;
     text: string;
     href: string;
-  };
-  sellBanner: {
-    heading: string;
-    body: string;
-    imageUrl: string;
-  };
-  serviceBanner: {
-    heading: string;
-    body: string;
-    imageUrl: string;
   };
   seo: {
     titleSuffix: string;
@@ -218,7 +202,6 @@ export interface Settings {
     ogImage: string;
   };
   reviews: {
-    googleCount: number;
     googleUrl: string;
   };
   branding: {

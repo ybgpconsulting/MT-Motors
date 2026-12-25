@@ -6,6 +6,7 @@ import { CarCard } from '../components/CarCard';
 import { CardSkeletons, EmptyState } from '../components/ui';
 import { WhatsApp } from '../components/icons';
 import { api } from '../lib/api';
+import { initialData, isInitialDataFresh } from '../lib/initial-data';
 import { useContact } from '../lib/contact';
 import { useLang } from '../lib/i18n';
 import { useSite } from '../lib/site-context';
@@ -15,15 +16,15 @@ export function SoldCars() {
   const { settings } = useSite();
   const contact = useContact();
   const { t, wa } = useLang();
-  const [cars, setCars] = useState<Car[] | null>(null);
+  const [cars, setCars] = useState<Car[] | null>(initialData.sold ?? null);
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   usePageMeta(pageMeta('/sold', settings, window.location.origin));
 
   useEffect(() => {
+    if (initialData.sold && isInitialDataFresh()) return;
     let cancelled = false;
-    setCars(null);
     setError(false);
     api
       .sold()
@@ -31,7 +32,7 @@ export function SoldCars() {
         if (!cancelled) setCars(payload.cars);
       })
       .catch(() => {
-        if (!cancelled) setError(true);
+        if (!cancelled && !initialData.sold) setError(true);
       });
     return () => {
       cancelled = true;
