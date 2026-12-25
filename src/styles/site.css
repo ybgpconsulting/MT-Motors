@@ -470,6 +470,11 @@
   text-transform: uppercase;
 }
 
+/* Solid backing: the badge sits on photos of any brightness. */
+.car-card__badges .badge {
+  background: rgba(8, 9, 11, 0.86);
+}
+
 .car-card__badges {
   position: absolute;
   top: 12px;
@@ -1562,6 +1567,7 @@
 }
 
 .gallery__main {
+  padding: 0;
   position: relative;
   aspect-ratio: 16 / 10;
   border-radius: var(--radius-lg);
@@ -1590,6 +1596,7 @@
 }
 
 .gallery__thumb {
+  padding: 0;
   flex: none;
   width: 92px;
   aspect-ratio: 4 / 3;

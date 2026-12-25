@@ -463,6 +463,7 @@ p {
 }
 
 .badge {
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -510,6 +511,7 @@ p {
    -------------------------------------------------------------------------- */
 
 .field {
+  align-content: start;
   display: grid;
   gap: 8px;
 }
