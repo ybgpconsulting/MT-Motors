@@ -369,6 +369,7 @@ const DICT = {
   'footer.sellYours': { en: 'Sell your car', hi: 'अपनी गाड़ी बेचें' },
   'footer.serviceRepair': { en: 'Service & repair', hi: 'सर्विस और मरम्मत' },
   'footer.contactDir': { en: 'Contact & directions', hi: 'संपर्क और रास्ता' },
+  'footer.terms': { en: 'Terms of Use', hi: 'उपयोग की शर्तें' },
   'footer.rights': { en: 'All rights reserved.', hi: 'सर्वाधिकार सुरक्षित।' },
   'footer.servicing': { en: 'Car servicing', hi: 'गाड़ी की सर्विस' },
   'footer.repairs': { en: 'General repairs', hi: 'सामान्य मरम्मत' },

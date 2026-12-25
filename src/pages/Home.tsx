@@ -99,6 +99,10 @@ export function Home() {
             <form
               className="search-bar"
               role="search"
+              action="/cars"
+              method="get"
+              toolname="search_cars"
+              tooldescription="Search MT Motors' public vehicle inventory by keyword."
               onSubmit={(event) => {
                 event.preventDefault();
                 const query = String(new FormData(event.currentTarget).get('q') ?? '').trim();

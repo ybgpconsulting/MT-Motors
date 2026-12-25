@@ -1,6 +1,7 @@
 import type { Car, Service, Settings } from '../shared/types';
 import { BUSINESS, carName, formatPrice, mapsDirectionsUrl, telHref } from '../shared/site';
 import { addressLine } from '../shared/defaults';
+import { TERMS_SECTIONS } from '../shared/terms';
 import { escapeHtml } from './validate';
 
 function absolute(siteUrl: string, value: string): string {
@@ -413,6 +414,7 @@ export function llmsTxt(settings: Settings, siteUrl: string): string {
 - [Sell your car](${siteUrl}/sell): Information for people interested in selling a car.
 - [Car service and repair](${siteUrl}/services): Workshop services and repair information.
 - [Contact and directions](${siteUrl}/contact): Contact details and location.
+- [Terms of Use](${siteUrl}/terms): Website and vehicle-listing terms.
 - [Sold cars](${siteUrl}/sold): Previously sold vehicles.
 - [XML sitemap](${siteUrl}/sitemap.xml): Public pages and vehicle listings for search engines.
 
@@ -436,6 +438,7 @@ ${clean(settings.seo.defaultDescription)}
 - [Sell your car](${siteUrl}/sell)
 - [Car service and repair](${siteUrl}/services)
 - [Contact and directions](${siteUrl}/contact)
+- [Terms of Use](${siteUrl}/terms)
 
 ## Business details
 - Address: ${clean(addressLine(settings))}
@@ -457,6 +460,22 @@ export function homeFallback(settings: Settings, siteUrl: string): string {
 <h2>Visit MT Motors in ${escapeHtml(settings.address.city)}</h2>
 <p>${escapeHtml(addressLine(settings))}. Call <a href="${escapeHtml(telHref(settings.phone))}">${escapeHtml(settings.phone)}</a> to confirm availability, ask questions or get directions before visiting.</p>
 <p>MT Motors offers pre-owned vehicle sales, car purchase, servicing and repair in ${escapeHtml(settings.address.area)}, ${escapeHtml(settings.address.city)}, ${escapeHtml(settings.address.state)}. <a href="${escapeHtml(siteUrl)}/contact">Contact and directions</a>.</p>
+<p><a href="${escapeHtml(siteUrl)}/terms">Terms of Use</a>.</p>
+</main>`;
+}
+
+export function termsFallback(settings: Settings, siteUrl: string): string {
+  const sections = TERMS_SECTIONS.map(
+    ({ heading, body }) => `<section>
+<h2>${escapeHtml(heading.en)}</h2>
+<p>${escapeHtml(body.en.replace('{businessName}', settings.businessName))}</p>
+</section>`,
+  ).join('\n');
+  return `<main id="main">
+<h1>Terms of Use</h1>
+<p>These draft terms describe use of the MT Motors website. Please confirm the details with MT Motors before relying on them.</p>
+${sections}
+<p>Questions? <a href="${escapeHtml(siteUrl)}/contact">Contact MT Motors</a>.</p>
 </main>`;
 }
 

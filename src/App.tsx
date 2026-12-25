@@ -12,6 +12,7 @@ import { SellCar } from './pages/SellCar';
 import { Services } from './pages/Services';
 import { Contact } from './pages/Contact';
 import { About } from './pages/About';
+import { Terms } from './pages/Terms';
 import { NotFound } from './pages/NotFound';
 
 const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/sell" element={<SellCar />} />
           <Route path="/services" element={<Services />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route

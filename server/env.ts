@@ -23,5 +23,6 @@ export type AppEnv = {
     admin: AdminIdentity;
     sessionId: string;
     nonce: string;
+    parsedBody: unknown;
   };
 };

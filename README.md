@@ -152,6 +152,16 @@ site language. Messages are URL-encoded with `encodeURIComponent`. Phone CTAs us
 - Per-page title, description, canonical address, share image and structured data, plus `/sitemap.xml`, `/robots.txt` and
   `/llms.txt`.
 - Sold cars that are not in the Sold Cars gallery, and drafts, are kept out of search results.
+- Sitemap `lastmod` values include the production build date and are refreshed on deploy.
+- `/terms` provides the website's draft Terms of Use; review them with the business's legal adviser before relying on them.
+
+## Agent integrations
+
+- The homepage vehicle-search form advertises the `search_cars` WebMCP tool to supporting browsers.
+- `/.well-known/mcp/server-card.json` provides a compatibility discovery card, and
+  `/.well-known/ai-catalog.json` links to the current card at `/mcp/server-card`.
+- The stateless Streamable HTTP endpoint at `/mcp` exposes read-only `search_cars` and `get_car_details` tools.
+  Public listing data only; the endpoint does not expose admin functions or hidden listings.
 
 ## Offline app
 

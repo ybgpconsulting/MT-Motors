@@ -19,6 +19,7 @@ const PAGES: { label: TKey; href: string }[] = [
   { label: 'footer.soldCars', href: '/sold' },
   { label: 'footer.about', href: '/about' },
   { label: 'footer.contactDir', href: '/contact' },
+  { label: 'footer.terms', href: '/terms' },
 ];
 
 const DEFAULT_SERVICES: TKey[] = ['footer.servicing', 'footer.repairs', 'footer.maintenance', 'footer.breakdown'];

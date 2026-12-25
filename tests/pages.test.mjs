@@ -18,7 +18,7 @@ const embedded = (html) => JSON.parse(/id="mt-data">([\s\S]*?)<\/script>/.exec(h
 
 test('every public page has its own title, description and content', async () => {
   const titles = new Set();
-  for (const page of ['/', '/about', '/cars', '/sold', '/sell', '/services', '/contact']) {
+  for (const page of ['/', '/about', '/cars', '/sold', '/sell', '/services', '/contact', '/terms']) {
     const { status, text, headers } = await visitor.get(page);
     assert.equal(status, 200, page);
     titles.add(/<title>([^<]+)/.exec(text)[1]);
@@ -29,7 +29,7 @@ test('every public page has its own title, description and content', async () =>
     assert.match(headers.get('Content-Security-Policy'), /frame-ancestors 'none'/);
     assert.equal(headers.get('X-Frame-Options'), 'DENY');
   }
-  assert.equal(titles.size, 7);
+  assert.equal(titles.size, 8);
 });
 
 test('car text cannot break or script the page', async () => {
@@ -52,6 +52,11 @@ test('hidden and missing cars stay out of search', async () => {
   const sitemap = (await visitor.get('/sitemap.xml')).text;
   assert.ok(sitemap.includes(shown.slug));
   assert.ok(!sitemap.includes(sold.slug) && !sitemap.includes(draft.slug));
+  assert.match(sitemap, /<loc>[^<]+\/terms<\/loc>/);
+  const lastmods = [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((match) => Date.parse(match[1]));
+  assert.ok(lastmods.length > 0);
+  assert.ok(Math.max(...lastmods) >= Date.now() - 180 * 24 * 60 * 60 * 1000);
+  assert.match((await visitor.get('/')).text, /href="[^"]+\/terms"/);
   const robots = (await visitor.get('/robots.txt')).text;
   assert.match(robots, /Disallow: \/admin/);
   assert.match(robots, /Allow: \/api\/public\//);

@@ -121,6 +121,12 @@ export function pageMeta(pathname: string, settings: Settings, siteUrl: string):
       canonical: `${siteUrl}/contact`,
       ogImage: base,
     },
+    '/terms': {
+      title: 'Terms of Use — MT Motors',
+      description: `Terms for using the ${settings.businessName} website and its public vehicle listings.`,
+      canonical: `${siteUrl}/terms`,
+      ogImage: base,
+    },
   };
 
   const found = map[pathname];

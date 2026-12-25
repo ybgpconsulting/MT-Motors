@@ -11,6 +11,7 @@ import { loadBootstrap, publicApi } from './api';
 import { ValidationError } from './validate';
 import { adminApi } from './admin';
 import { mediaRoutes } from './media';
+import { mcpApi, legacyMcpServerCard } from './mcp';
 import { serveStatic } from './static';
 import type { Car, PublicBootstrap } from '../shared/types';
 import { carMeta, pageMeta } from '../shared/meta';
@@ -33,10 +34,12 @@ import {
   robotsTxt,
   servicesSchema,
   sitemapXml,
+  termsFallback,
   websiteSchema,
 } from './seo';
 
 export const app = new Hono<AppEnv>();
+declare const __BUILD_DATE__: string;
 
 const STATIC_PREFIXES = ['/assets/', '/icons/', '/fonts/', '/img/'];
 const STATIC_FILES = new Set(['/manifest.webmanifest', '/sw.js', '/favicon.ico', '/offline.html']);
@@ -127,6 +130,30 @@ app.get('/api/health', (c) => c.json({ ok: true, service: 'mt-motors' }));
 app.route('/api/public', publicApi);
 app.route('/api/admin', adminApi);
 app.route('/media', mediaRoutes);
+app.route('/mcp', mcpApi);
+
+app.get('/.well-known/mcp/server-card.json', (c) => {
+  c.header('Cache-Control', 'public, max-age=3600');
+  return c.json(legacyMcpServerCard(siteOrigin(c)));
+});
+
+app.get('/.well-known/ai-catalog.json', (c) => {
+  const siteUrl = siteOrigin(c);
+  c.header('Content-Type', 'application/ai-catalog+json; charset=utf-8');
+  c.header('Cache-Control', 'public, max-age=3600');
+  return c.body(
+    JSON.stringify({
+      specVersion: '1.0',
+      entries: [
+        {
+          identifier: 'urn:air:mtmotorsbpt.in:mcp:vehicle-inventory',
+          type: 'application/mcp-server-card+json',
+          url: `${siteUrl}/mcp/server-card`,
+        },
+      ],
+    }),
+  );
+});
 
 /* ------------------------------------------------------------------ */
 /* Dynamic SEO endpoints                                               */
@@ -156,13 +183,15 @@ app.get('/sitemap.xml', async (c) => {
     }>('SELECT MAX(updated_at) AS updated_at FROM services WHERE visible = 1'),
   ]);
   const rows = cars;
-  const settingsLastmod = latestLastmod(settings?.updated_at);
+  const settingsLastmod = latestLastmod(settings?.updated_at, __BUILD_DATE__);
   const inventoryLastmod = latestLastmod(
+    __BUILD_DATE__,
     ...rows
       .filter((row) => row.status === 'available' || row.status === 'reserved')
       .map((row) => row.updated_at),
   );
   const soldLastmod = latestLastmod(
+    __BUILD_DATE__,
     ...rows.filter((row) => row.status === 'sold').map((row) => row.updated_at),
   );
   const entries = [
@@ -170,12 +199,13 @@ app.get('/sitemap.xml', async (c) => {
     { path: '/about', lastmod: settingsLastmod },
     { path: '/cars', lastmod: inventoryLastmod },
     { path: '/sell', lastmod: settingsLastmod },
-    { path: '/services', lastmod: latestLastmod(settings?.updated_at, services?.updated_at) },
+    { path: '/services', lastmod: latestLastmod(__BUILD_DATE__, settings?.updated_at, services?.updated_at) },
     { path: '/contact', lastmod: settingsLastmod },
     { path: '/sold', lastmod: soldLastmod },
+    { path: '/terms', lastmod: __BUILD_DATE__ },
     ...rows.map((row) => ({
       path: `/cars/${row.slug}`,
-      lastmod: latestLastmod(row.updated_at),
+      lastmod: latestLastmod(row.updated_at, __BUILD_DATE__),
     })),
   ];
 
@@ -314,7 +344,7 @@ app.on(['GET', 'HEAD'], '*', async (c) => {
     return c.html(injectShell(template, head, renderCarFallback(car, settings, siteUrl), { bootstrap, car }), 200);
   }
 
-  const knownPages = new Set(['/', '/about', '/cars', '/sell', '/services', '/contact', '/sold']);
+  const knownPages = new Set(['/', '/about', '/cars', '/sell', '/services', '/contact', '/sold', '/terms']);
   if (!knownPages.has(pathname)) {
     return notFound(c, settings, siteUrl, nonce, pathname);
   }
@@ -330,6 +360,7 @@ app.on(['GET', 'HEAD'], '*', async (c) => {
       '/services': 'Services',
       '/contact': 'Contact',
       '/sold': 'Sold Cars',
+      '/terms': 'Terms of Use',
     };
     jsonLd.push(
       breadcrumbSchema(
@@ -376,6 +407,8 @@ app.on(['GET', 'HEAD'], '*', async (c) => {
     fallback = renderServicesFallback(bootstrap.services, settings, siteUrl);
   } else if (pathname === '/contact') {
     fallback = renderContactFallback(settings, siteUrl);
+  } else if (pathname === '/terms') {
+    fallback = termsFallback(settings, siteUrl);
   }
   return c.html(injectShell(template, head, fallback, initial), 200);
 });
