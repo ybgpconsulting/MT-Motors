@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import '../../styles/admin.css';
 import { AdminLayout } from './AdminLayout';
 import { AdminLogin } from './AdminLogin';
+import { FirstLoginPasswordChange } from './FirstLoginPasswordChange';
 import { Overview } from './Overview';
 import { CarsList } from './CarsList';
 import { CarForm } from './CarForm';
@@ -78,6 +79,10 @@ export default function AdminApp() {
 
   if (auth.status === 'anonymous' || !auth.admin) {
     return <AdminLogin setupRequired={auth.setupRequired} onAuthenticated={() => void bootstrap()} />;
+  }
+
+  if (auth.admin.mustChangePassword) {
+    return <FirstLoginPasswordChange email={auth.admin.email} onComplete={() => void bootstrap()} />;
   }
 
   return (

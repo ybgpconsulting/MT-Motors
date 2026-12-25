@@ -224,6 +224,7 @@ export interface PublicBootstrap {
 export interface AdminIdentity {
   id: string;
   email: string;
+  mustChangePassword: boolean;
 }
 
 export interface AdminOverview {

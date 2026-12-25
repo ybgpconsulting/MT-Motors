@@ -57,9 +57,9 @@ export function AdminLogin({
           <h1>{setupRequired ? 'Create the administrator account' : resetting ? 'Reset the password' : 'Sign in'}</h1>
           <p>
             {setupRequired
-              ? 'Enter the setup secret (ADMIN_SETUP_SECRET in the hosting settings), then create the administrator account. The password is hashed before it is stored.'
+              ? 'Enter the setup secret (ADMIN_SETUP_SECRET in the hosting settings), then create the administrator account. You will be asked to choose a new password after signing in.'
               : resetting
-                ? 'Enter the setup secret (ADMIN_SETUP_SECRET in the hosting settings) and choose a new password.'
+                ? 'Enter the setup secret (ADMIN_SETUP_SECRET in the hosting settings) and set a temporary password. You will change it after signing in.'
                 : 'Manage the car inventory, services and site settings.'}
           </p>
         </div>

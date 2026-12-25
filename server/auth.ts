@@ -115,7 +115,13 @@ export function clearSessionCookie(c: Context<AppEnv>): void {
 export async function readSession(env: Env, token: string | undefined) {
   if (!token || token.length < 32) return null;
   const tokenHash = await sha256Hex(token);
-  const row = await env.db.first<{ session_id: string; expires_at: string; admin_id: string; email: string }>(`SELECT s.id AS session_id, s.expires_at, a.id AS admin_id, a.email
+  const row = await env.db.first<{
+    session_id: string;
+    expires_at: string;
+    admin_id: string;
+    email: string;
+    must_change_password: number;
+  }>(`SELECT s.id AS session_id, s.expires_at, a.id AS admin_id, a.email, a.must_change_password
        FROM sessions s JOIN admins a ON a.id = s.admin_id
       WHERE s.token_hash = ? LIMIT 1`, [tokenHash]);
   if (!row) return null;
@@ -123,7 +129,14 @@ export async function readSession(env: Env, token: string | undefined) {
     await env.db.run('DELETE FROM sessions WHERE id = ?', [row.session_id]);
     return null;
   }
-  return { sessionId: row.session_id, admin: { id: row.admin_id, email: row.email } satisfies AdminIdentity };
+  return {
+    sessionId: row.session_id,
+    admin: {
+      id: row.admin_id,
+      email: row.email,
+      mustChangePassword: row.must_change_password === 1,
+    } satisfies AdminIdentity,
+  };
 }
 
 export const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {

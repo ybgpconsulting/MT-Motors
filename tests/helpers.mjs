@@ -108,12 +108,19 @@ export function client(url) {
 
 export async function createAdmin(url) {
   const admin = client(url);
+  const temporaryPassword = 'temporary initial password';
   const result = await admin.post(
     '/api/admin/setup',
-    { email: EMAIL, password: PASSWORD, confirmPassword: PASSWORD },
+    { email: EMAIL, password: temporaryPassword, confirmPassword: temporaryPassword },
     { 'X-Admin-Setup-Secret': SECRET },
   );
   if (result.status !== 200) throw new Error(`Setup failed: ${result.text}`);
+  const change = await admin.post('/api/admin/password', {
+    currentPassword: temporaryPassword,
+    password: PASSWORD,
+    confirmPassword: PASSWORD,
+  });
+  if (change.status !== 200) throw new Error(`Initial password change failed: ${change.text}`);
   return admin;
 }
 

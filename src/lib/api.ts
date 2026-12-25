@@ -65,7 +65,7 @@ export const api = {
     session: () =>
       request<{
         authenticated: boolean;
-        admin: { id: string; email: string } | null;
+        admin: { id: string; email: string; mustChangePassword: boolean } | null;
         setupRequired: boolean;
       }>('/api/admin/session'),
     setup: (payload: { email: string; password: string; confirmPassword: string }, setupSecret: string) =>
@@ -86,7 +86,11 @@ export const api = {
     login: (payload: { email: string; password: string }) =>
       request<{ ok: true }>('/api/admin/login', json(payload)),
     logout: () => request<{ ok: true }>('/api/admin/logout', { method: 'POST' }),
-    me: () => request<{ ok: true; admin: { id: string; email: string } }>('/api/admin/me'),
+    me: () =>
+      request<{
+        ok: true;
+        admin: { id: string; email: string; mustChangePassword: boolean };
+      }>('/api/admin/me'),
     overview: () => request<import('../../shared/types').AdminOverview>('/api/admin/overview'),
     cars: () => request<{ cars: Car[] }>('/api/admin/cars'),
     car: (id: string) => request<{ car: Car }>(`/api/admin/cars/${id}`),

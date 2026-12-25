@@ -52,6 +52,7 @@ import {
   FUEL_TYPES,
   OWNERSHIP_OPTIONS,
   TRANSMISSIONS,
+  type AdminIdentity,
   type CarStatus,
   type Settings,
 } from '../shared/types';
@@ -195,19 +196,24 @@ function newPasswordErrors(password: string, confirm: string): FieldErrors {
 /** Passwords are never trimmed, so what the admin typed is exactly what is checked. */
 const passwordOf = (value: unknown) => String(value ?? '').slice(0, 200);
 
-async function setPassword(env: Env, adminId: string, password: string): Promise<void> {
+async function setPassword(
+  env: Env,
+  adminId: string,
+  password: string,
+  mustChangePassword = false,
+): Promise<void> {
   const salt = randomHex(16);
   const hash = await hashPassword(password, salt, PBKDF2_ITERATIONS);
   env.db.batch([
     {
-      sql: 'UPDATE admins SET password_hash = ?, salt = ?, iterations = ? WHERE id = ?',
-      params: [hash, salt, PBKDF2_ITERATIONS, adminId],
+      sql: 'UPDATE admins SET password_hash = ?, salt = ?, iterations = ?, must_change_password = ? WHERE id = ?',
+      params: [hash, salt, PBKDF2_ITERATIONS, mustChangePassword ? 1 : 0, adminId],
     },
     { sql: 'DELETE FROM sessions WHERE admin_id = ?', params: [adminId] },
   ]);
 }
 
-async function signIn(c: Ctx, admin: { id: string; email: string }) {
+async function signIn(c: Ctx, admin: AdminIdentity) {
   const { token } = await createSession(c.env, admin.id, c);
   applySessionCookie(c, token);
   return c.json({ ok: true, admin });
@@ -231,15 +237,15 @@ adminApi.post('/setup', async (c) => {
   const passwordHash = await hashPassword(password, salt, PBKDF2_ITERATIONS);
   const id = crypto.randomUUID();
   const result = c.env.db.run(
-    `INSERT INTO admins (id, email, password_hash, salt, iterations, created_at)
-     SELECT ?, ?, ?, ?, ?, ?
+    `INSERT INTO admins (id, email, password_hash, salt, iterations, created_at, must_change_password)
+     SELECT ?, ?, ?, ?, ?, ?, 1
      WHERE NOT EXISTS (SELECT 1 FROM admins)`,
     [id, email, passwordHash, salt, PBKDF2_ITERATIONS, new Date().toISOString()],
   );
   if (!result.changes) {
     return c.json({ ok: false, error: 'An administrator account already exists' }, 403);
   }
-  return signIn(c, { id, email });
+  return signIn(c, { id, email, mustChangePassword: true });
 });
 
 adminApi.post('/login', async (c) => {
@@ -260,7 +266,8 @@ adminApi.post('/login', async (c) => {
     password_hash: string;
     salt: string;
     iterations: number;
-  }>('SELECT id, email, password_hash, salt, iterations FROM admins WHERE email = ? LIMIT 1', [email]);
+    must_change_password: number;
+  }>('SELECT id, email, password_hash, salt, iterations, must_change_password FROM admins WHERE email = ? LIMIT 1', [email]);
 
   // Unknown emails cost the same time as known ones.
   const computed = await hashPassword(password, admin?.salt ?? 'deadbeef', admin?.iterations ?? PBKDF2_ITERATIONS);
@@ -270,7 +277,11 @@ adminApi.post('/login', async (c) => {
 
   clearAttempts(c.env, account, ip);
   c.env.db.run('UPDATE admins SET last_login_at = ? WHERE id = ?', [new Date().toISOString(), admin.id]);
-  return signIn(c, { id: admin.id, email: admin.email });
+  return signIn(c, {
+    id: admin.id,
+    email: admin.email,
+    mustChangePassword: admin.must_change_password === 1,
+  });
 });
 
 /** Forgotten password: whoever controls the hosting account knows the setup secret. */
@@ -286,9 +297,9 @@ adminApi.post('/reset-password', async (c) => {
   if (!admin) fields.email = 'No administrator uses this email';
   if (!admin || Object.keys(fields).length > 0) throw new ValidationError(fields);
 
-  await setPassword(c.env, admin.id, password);
+  await setPassword(c.env, admin.id, password, true);
   c.env.db.run('DELETE FROM auth_attempts');
-  return signIn(c, admin);
+  return signIn(c, { ...admin, mustChangePassword: true });
 });
 
 adminApi.post('/logout', async (c) => {
@@ -300,6 +311,20 @@ adminApi.post('/logout', async (c) => {
 
 /* Everything below requires a valid session. */
 adminApi.use('*', requireAdmin);
+adminApi.use('*', async (c, next) => {
+  const admin = c.get('admin');
+  const path = new URL(c.req.url).pathname;
+  if (
+    admin.mustChangePassword &&
+    !['/api/admin/me', '/api/admin/password', '/api/admin/logout'].includes(path)
+  ) {
+    return c.json(
+      { ok: false, code: 'password_change_required', error: 'Change your temporary password to continue' },
+      403,
+    );
+  }
+  await next();
+});
 
 adminApi.get('/me', (c) => c.json({ ok: true, admin: c.get('admin') }));
 
@@ -315,7 +340,8 @@ adminApi.post('/password', async (c) => {
     'SELECT password_hash, salt, iterations FROM admins WHERE id = ?',
     [admin.id],
   );
-  const computed = await hashPassword(passwordOf(body?.currentPassword), row!.salt, row!.iterations);
+  const currentPassword = passwordOf(body?.currentPassword);
+  const computed = await hashPassword(currentPassword, row!.salt, row!.iterations);
   if (!constantTimeEqual(computed, row!.password_hash)) {
     throw new ValidationError({ currentPassword: 'That is not the current password' });
   }
@@ -323,9 +349,12 @@ adminApi.post('/password', async (c) => {
 
   const password = passwordOf(body?.password);
   const fields = newPasswordErrors(password, passwordOf(body?.confirmPassword));
+  if (admin.mustChangePassword && password === currentPassword) {
+    fields.password = 'Choose a different password from the temporary password';
+  }
   if (Object.keys(fields).length > 0) throw new ValidationError(fields);
   await setPassword(c.env, admin.id, password);
-  return signIn(c, admin);
+  return signIn(c, { ...admin, mustChangePassword: false });
 });
 
 /* ------------------------------------------------------------------ */

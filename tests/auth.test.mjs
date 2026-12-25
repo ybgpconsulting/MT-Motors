@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { EMAIL, PASSWORD, SECRET, client, createAdmin, startServer } from './helpers.mjs';
+import { EMAIL, PASSWORD, SECRET, client, startServer } from './helpers.mjs';
 
 let server;
 let admin;
@@ -12,12 +12,40 @@ after(() => server.stop());
 const withSecret = { 'X-Admin-Setup-Secret': SECRET };
 
 test('setup needs the secret and works only once', async () => {
-  const body = { email: EMAIL, password: PASSWORD, confirmPassword: PASSWORD };
+  const temporaryPassword = 'temporary first login password';
+  const body = { email: EMAIL, password: temporaryPassword, confirmPassword: temporaryPassword };
   const visitor = client(server.url);
   assert.equal((await visitor.post('/api/admin/setup', body)).status, 403);
   assert.equal((await visitor.post('/api/admin/setup', { ...body, confirmPassword: 'x' }, withSecret)).status, 400);
   assert.equal((await visitor.get('/api/admin/session')).json.setupRequired, true);
-  admin = await createAdmin(server.url);
+  const setup = await visitor.post('/api/admin/setup', body, withSecret);
+  assert.equal(setup.status, 200);
+  admin = visitor;
+  assert.equal((await admin.get('/api/admin/session')).json.admin.mustChangePassword, true);
+  assert.equal((await admin.get('/api/admin/overview')).status, 403);
+  assert.equal(
+    (
+      await admin.post('/api/admin/password', {
+        currentPassword: temporaryPassword,
+        password: temporaryPassword,
+        confirmPassword: temporaryPassword,
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await admin.post('/api/admin/password', {
+        currentPassword: temporaryPassword,
+        password: PASSWORD,
+        confirmPassword: PASSWORD,
+      })
+    ).status,
+    200,
+  );
+  assert.equal((await admin.get('/api/admin/session')).json.admin.mustChangePassword, false);
+  assert.equal((await admin.get('/api/admin/overview')).status, 200);
+  assert.equal((await client(server.url).post('/api/admin/login', { email: EMAIL, password: temporaryPassword })).status, 401);
   assert.equal((await visitor.post('/api/admin/setup', body, withSecret)).status, 403);
   assert.equal((await visitor.get('/api/admin/session')).json.setupRequired, false);
 });
@@ -61,10 +89,33 @@ test('changing the password signs out other devices', async () => {
 
 test('a forgotten password can be reset with the setup secret', async () => {
   const visitor = client(server.url);
-  const body = { email: EMAIL, password: PASSWORD, confirmPassword: PASSWORD };
+  const temporaryPassword = 'temporary recovery password';
+  const body = { email: EMAIL, password: temporaryPassword, confirmPassword: temporaryPassword };
   assert.equal((await visitor.post('/api/admin/reset-password', body, { 'X-Admin-Setup-Secret': 'no' })).status, 403);
   assert.equal((await visitor.post('/api/admin/reset-password', body, withSecret)).status, 200);
-  assert.equal((await visitor.get('/api/admin/me')).status, 200);
+  assert.equal((await visitor.get('/api/admin/session')).json.admin.mustChangePassword, true);
+  assert.equal((await visitor.get('/api/admin/overview')).status, 403);
+  assert.equal(
+    (
+      await visitor.post('/api/admin/password', {
+        currentPassword: temporaryPassword,
+        password: temporaryPassword,
+        confirmPassword: temporaryPassword,
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await visitor.post('/api/admin/password', {
+        currentPassword: temporaryPassword,
+        password: PASSWORD,
+        confirmPassword: PASSWORD,
+      })
+    ).status,
+    200,
+  );
+  assert.equal((await visitor.get('/api/admin/overview')).status, 200);
 });
 
 test('password guessing is limited, even in parallel', async () => {

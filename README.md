@@ -75,9 +75,10 @@ Keep copies of the data folder: it holds every listing, setting and photo. Stop 
 
 - Passwords are hashed with PBKDF2-SHA256 (600,000 rounds). Sessions last 7 days, in an HttpOnly cookie, and signing out
   ends them on the server.
+- Initial setup and setup-secret password resets require the administrator to choose a new password before using the dashboard.
 - Sign-in allows 8 failures per 15 minutes from one address and 40 per account.
 - Changes are accepted only from the site itself. Uploads are checked by content, not by file name.
-- **Forgotten password:** `/admin` → *Forgot password?* → setup secret and a new password.
+- **Forgotten password:** `/admin` → *Forgot password?* → setup secret and a temporary password, then change it after signing in.
 
 ## Admin guide
 
