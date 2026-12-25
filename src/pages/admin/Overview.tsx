@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { AdminOverview } from '../../../shared/types';
+import { STATUS_LABELS } from '../../../shared/types';
 import { formatPrice } from '../../../shared/site';
-import { ArrowRight, Plus } from '../../components/icons';
+import { ArrowRight, Check, Plus } from '../../components/icons';
 import { api } from '../../lib/api';
 import { PageHeader, ToastHost, useToast } from './admin-ui';
 
@@ -139,7 +140,7 @@ export function Overview() {
                       </td>
                       <td className="numeric">{formatPrice(car.price)}</td>
                       <td>
-                        <span className={`badge badge--${car.status}`}>{car.status}</span>
+                        <span className={`badge badge--${car.status}`}>{STATUS_LABELS[car.status]}</span>
                       </td>
                       <td>
                         <div className="row-actions">
@@ -166,11 +167,26 @@ export function Overview() {
               and inactive listings never appear in the available inventory.
             </p>
             <ul className="checklist" style={{ fontSize: '0.85rem' }}>
-              <li>Upload at least 3 clear photos per car</li>
-              <li>Set the primary photo — it is used on cards and social previews</li>
-              <li>Check the state, year and kilometres before publishing</li>
-              <li>Mark a car reserved while a deal is in progress</li>
-              <li>Mark it sold to remove it from inventory automatically</li>
+              <li>
+                <Check size={16} />
+                <span>Upload at least 3 clear photos per car</span>
+              </li>
+              <li>
+                <Check size={16} />
+                <span>Set the primary photo — it is used on cards and social previews</span>
+              </li>
+              <li>
+                <Check size={16} />
+                <span>Check the state, year and kilometres before publishing</span>
+              </li>
+              <li>
+                <Check size={16} />
+                <span>Mark a car reserved while a deal is in progress</span>
+              </li>
+              <li>
+                <Check size={16} />
+                <span>Mark it sold to remove it from inventory automatically</span>
+              </li>
             </ul>
             <Link className="btn btn--ghost btn--sm" to="/admin/settings">
               Business details &amp; branding

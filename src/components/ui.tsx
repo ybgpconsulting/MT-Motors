@@ -22,11 +22,11 @@ export function EmptyState({
   );
 }
 
-export function CardSkeletons({ count = 3, layout = 'grid' }: { count?: number; layout?: 'grid' | 'list' }) {
+export function CardSkeletons({ count = 3 }: { count?: number }) {
   return (
-    <div className={layout === 'list' ? 'car-list car-list--skeleton' : 'car-grid car-grid--3'} aria-hidden>
+    <div className="car-grid" aria-hidden>
       {Array.from({ length: count }, (_, i) => (
-        <div className={`skeleton ${layout === 'list' ? 'skeleton--row' : 'skeleton--card'}`} key={i} />
+        <div className="skeleton skeleton--card" key={i} />
       ))}
     </div>
   );

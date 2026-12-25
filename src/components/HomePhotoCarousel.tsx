@@ -4,17 +4,17 @@ import { ChevronLeft, ChevronRight, Pause, Play } from './icons';
 import { useLang } from '../lib/i18n';
 
 const PHOTOS = [
-  { src: '/img/home-cars/tour-h3.jpg', alt: 'White Maruti Suzuki Tour H3' },
-  { src: '/img/home-cars/brezza.jpg', alt: 'White Maruti Suzuki Brezza' },
-  { src: '/img/home-cars/tigor.jpg', alt: 'Yellow Tata Tigor' },
-  { src: '/img/home-cars/compact-suv.jpg', alt: 'Blue compact SUV' },
   { src: '/img/home-cars/verna.jpg', alt: 'White Hyundai Verna' },
+  { src: '/img/home-cars/tigor.jpg', alt: 'Yellow Tata Tigor' },
   { src: '/img/home-cars/hatchback.jpg', alt: 'White compact hatchback' },
+  { src: '/img/home-cars/brezza.jpg', alt: 'White Maruti Suzuki Brezza' },
+  { src: '/img/home-cars/tour-h3.jpg', alt: 'White Maruti Suzuki Tour H3' },
+  { src: '/img/home-cars/compact-suv.jpg', alt: 'Blue compact SUV' },
 ] as const;
 
 const SLIDE_INTERVAL_MS = 6000;
 const SLIDE_FADE_SECONDS = 0.4;
-const SLIDE_ZOOM_SCALE = 1.16;
+const SLIDE_ZOOM_SCALE = 1.06;
 
 export function HomePhotoCarousel() {
   const { t } = useLang();
@@ -62,7 +62,7 @@ export function HomePhotoCarousel() {
         }
       }}
     >
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={activePhoto.src}
           className="home-photo-slide"
@@ -75,6 +75,14 @@ export function HomePhotoCarousel() {
             duration: SLIDE_FADE_SECONDS,
             ease: [0.22, 1, 0.36, 1],
           }}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.18}
+          dragSnapToOrigin
+          onDragEnd={(_, info) => {
+            if (info.offset.x < -50) showNext();
+            else if (info.offset.x > 50) showPrevious();
+          }}
         >
           <motion.div
             className="home-photo-slide__zoom"
@@ -85,13 +93,13 @@ export function HomePhotoCarousel() {
               ease: 'linear',
             }}
           >
-            <img className="home-photo-slide__backdrop" src={activePhoto.src} alt="" aria-hidden="true" />
             <img
               className="home-photo-slide__image"
               src={activePhoto.src}
               alt={activePhoto.alt}
+              draggable={false}
               fetchPriority="high"
-              decoding="async"
+              decoding="sync"
             />
           </motion.div>
         </motion.div>

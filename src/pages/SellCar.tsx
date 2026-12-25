@@ -96,7 +96,7 @@ export function SellCar() {
         </div>
       </section>
 
-      <section className="section section--tight">
+      <section className="section">
         <div className="shell">
           <Reveal>
             <div className="sell-card">
@@ -248,7 +248,7 @@ export function SellCar() {
         </div>
       </section>
 
-      <section className="section section--tight">
+      <section className="section">
         <div className="shell">
           <Reveal>
             <h2 className="h2">{t('sell.stepsTitle')}</h2>
@@ -259,7 +259,7 @@ export function SellCar() {
                 { title: 'sell.step3t', text: 'sell.step3x' },
               ] as { title: TKey; text: TKey }[]).map((step, index) => (
                 <div className="step" key={step.title}>
-                  <span className="step__num">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="step__num">{index + 1}</span>
                   <h3>{t(step.title)}</h3>
                   <p>{t(step.text)}</p>
                 </div>

@@ -74,12 +74,6 @@ export const Pause = (p: IconProps) => (
   </svg>
 );
 
-export const ChevronDown = (p: IconProps) => (
-  <svg {...base(p)}>
-    <path d="m5 9 7 7 7-7" />
-  </svg>
-);
-
 export const Search = (p: IconProps) => (
   <svg {...base(p)}>
     <circle cx="11" cy="11" r="7" />
@@ -248,4 +242,61 @@ export const StarRating = ({ value }: { value: number }) => (
       <Star key={i} size={14} filled={i < value} />
     ))}
   </span>
+);
+
+export const Info = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5.5M12 7.6v.1" />
+  </svg>
+);
+
+export const Share = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="6" cy="12" r="2.6" />
+    <circle cx="17.5" cy="5.5" r="2.6" />
+    <circle cx="17.5" cy="18.5" r="2.6" />
+    <path d="m8.3 10.7 6.9-3.9M8.3 13.3l6.9 3.9" />
+  </svg>
+);
+
+export const Filters = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </svg>
+);
+
+export const Calendar = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+  </svg>
+);
+
+export const Gauge = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M5.2 18.5a9 9 0 1 1 13.6 0" />
+    <path d="m12 13.5 3.6-4.2" />
+    <circle cx="12" cy="13.5" r="1.4" />
+  </svg>
+);
+
+export const Fuel = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M5 20.5V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5v15M3.5 20.5h12M5 11h9" />
+    <path d="M14 13h1.8a1.5 1.5 0 0 1 1.5 1.5v2.2a1.4 1.4 0 0 0 2.8 0V9.4L17 6.3" />
+  </svg>
+);
+
+export const Gearbox = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="6" cy="5.5" r="1.8" />
+    <circle cx="12" cy="5.5" r="1.8" />
+    <circle cx="18" cy="5.5" r="1.8" />
+    <circle cx="6" cy="18.5" r="1.8" />
+    <circle cx="12" cy="18.5" r="1.8" />
+    <path d="M6 7.3v9.4M12 7.3v9.4M18 7.3V12H6" />
+  </svg>
 );

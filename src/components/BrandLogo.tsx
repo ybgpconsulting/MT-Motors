@@ -2,7 +2,7 @@ type BrandLogoProps = {
   className?: string;
 };
 
-/** Official MT Motors horizontal mark, shared by public and admin layouts. */
+/** MT Motors horizontal mark, reversed (white lettering) for the dark interface. */
 export function BrandLogo({ className = '' }: BrandLogoProps) {
-  return <img className={`brand__logo ${className}`.trim()} src="/brand/mt-motors-logo.webp" alt="" width={552} height={92} />;
+  return <img className={`brand__logo ${className}`.trim()} src="/brand/mt-motors-logo-light.webp" alt="" width={640} height={80} />;
 }

@@ -1,7 +1,7 @@
 /* MT Motors service worker — app shell + offline fallback.
    Admin and API traffic is never cached. */
 
-const VERSION = 'mt-motors-v2';
+const VERSION = 'mt-motors-v3';
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const PAGE_CACHE = `${VERSION}-pages`;

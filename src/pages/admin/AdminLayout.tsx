@@ -88,23 +88,28 @@ export function AdminLayout({
           </button>
         </div>
 
-        <nav className="admin-mobile-nav" aria-label="Dashboard sections">
-          {NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) => (isActive ? 'is-active' : undefined)}
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-
         <div className="admin-body">
           {signOutError ? <div className="alert alert--error" role="alert">{signOutError}</div> : null}
           <Outlet />
         </div>
       </div>
+      <nav className="tab-bar admin-tab-bar" aria-label="Dashboard sections">
+        {NAV.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) => `tab-bar__item ${isActive ? 'is-active' : ''}`.trim()}
+            >
+              <span className="tab-bar__icon">
+                <Icon size={21} />
+              </span>
+              <span>{item.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
     </div>
   );
 }

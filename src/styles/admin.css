@@ -103,55 +103,20 @@
   }
 }
 
-.admin-mobile-nav {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-  scrollbar-width: none;
-}
-
-.admin-mobile-nav::-webkit-scrollbar {
-  display: none;
-}
-
-.admin-mobile-nav a {
-  flex: none;
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
-  font-size: 0.8rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.admin-mobile-nav a.is-active {
-  color: var(--text);
-  border-color: var(--line-accent);
-  background: var(--accent-soft);
-}
-
-@media (max-width: 640px) {
-  .admin-mobile-nav {
+/* Tablets sit between the phone tab bar and the desktop sidebar. */
+@media (max-width: 959px) {
+  .admin-tab-bar.tab-bar {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-    overflow: visible;
-    padding-inline: 12px;
   }
 
-  .admin-mobile-nav a {
-    justify-content: center;
-    min-width: 0;
-    padding-inline: 6px;
-    text-align: center;
+  .admin-main {
+    padding-bottom: calc(var(--bottom-nav-h) + 24px + env(safe-area-inset-bottom, 0px));
   }
 }
 
-@media (min-width: 960px) {
-  .admin-mobile-nav {
-    display: none;
-  }
+.admin-tab-bar .is-active .tab-bar__icon {
+  border-radius: var(--radius-pill);
+  background: var(--accent);
 }
 
 .admin-body {
@@ -203,9 +168,7 @@
 }
 
 .stat-card__label {
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.84rem;
   color: var(--faint);
 }
 
@@ -238,6 +201,10 @@
 
 .card + .card {
   margin-top: 16px;
+}
+
+.admin-split > .card {
+  margin-top: 0;
 }
 
 .card__head {
@@ -276,16 +243,14 @@
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 720px;
+  min-width: 560px;
   font-size: 0.86rem;
 }
 
 .admin-table th {
   text-align: left;
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--faint);
+  font-size: 0.8rem;
+  color: var(--muted);
   font-weight: 600;
   padding: 12px 14px;
   border-bottom: 1px solid var(--line);
@@ -672,8 +637,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 0.75rem;
-  color: var(--faint);
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.login-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+}
+
+.login-foot .btn--quiet {
+  margin-left: -16px;
 }
 
 /* Modal */
@@ -854,4 +829,106 @@
 .preview-card__body span {
   font-size: 0.8rem;
   color: var(--faint);
+}
+
+.cars-toolbar {
+  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 200px) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.cars-toolbar__count {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 640px) {
+  .cars-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cars-toolbar .search-bar {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On phones each listing is a card instead of a wide table row. */
+@media (max-width: 720px) {
+  .admin-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tbody {
+    display: block;
+  }
+
+  .admin-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .admin-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .admin-table td:first-child,
+  .admin-table td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .admin-table td:nth-child(2) {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .admin-table td:nth-child(3) {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+
+  .admin-table td:nth-child(5) {
+    display: none;
+  }
+
+  .admin-table__car {
+    min-width: 0;
+  }
+
+  .admin-table__title span {
+    overflow-wrap: anywhere;
+  }
+
+  .admin-table .row-actions {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+  }
+
+  .admin-table .icon-btn--sm {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+.select--sm {
+  min-height: 42px;
+  padding: 8px 34px 8px 14px;
+  background-position: calc(100% - 19px) 18px, calc(100% - 14px) 18px;
+  font-size: 0.88rem;
 }

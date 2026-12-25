@@ -37,7 +37,7 @@ export function Services() {
         </div>
       </section>
 
-      <section className="section section--tight">
+      <section className="section">
         <div className="shell">
           {error ? (
             <EmptyState
@@ -76,7 +76,6 @@ export function Services() {
                     ) : null}
                   </div>
                   <div className="service-block__body">
-                    <span className="eyebrow">{t('svc.workshop')}</span>
                     <h2>{service.title}</h2>
                     <p>{service.description || service.summary}</p>
                     <div className="service-block__actions">
@@ -104,7 +103,6 @@ export function Services() {
       <section className="shell">
         <div className="breakdown-banner">
           <img src="/img/breakdown.jpg" alt="" loading="lazy" decoding="async" width={1184} height={880} />
-          <span className="eyebrow">{t('svc.breakdownEyebrow')}</span>
           <h2>{t('svc.breakdownTitle')}</h2>
           <p>{t('svc.breakdownText')}</p>
           <div className="breakdown-call">

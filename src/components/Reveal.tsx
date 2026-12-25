@@ -5,14 +5,13 @@ interface RevealProps {
   children: ReactNode;
   delay?: number;
   className?: string;
-  zoom?: boolean;
 }
 
 /**
  * Scroll-triggered reveal. Uses a single IntersectionObserver per element and
  * disconnects as soon as it has played, so nothing keeps running off-screen.
  */
-export function Reveal({ children, delay = 0, className = '', zoom = false }: RevealProps) {
+export function Reveal({ children, delay = 0, className = '' }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -44,7 +43,7 @@ export function Reveal({ children, delay = 0, className = '', zoom = false }: Re
     <div
       ref={ref}
       style={style}
-      className={`${zoom ? 'reveal-zoom' : 'reveal'} ${visible ? 'is-visible' : ''} ${className}`.trim()}
+      className={`reveal ${visible ? 'is-visible' : ''} ${className}`.trim()}
     >
       {children}
     </div>

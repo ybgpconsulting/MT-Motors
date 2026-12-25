@@ -4,15 +4,17 @@ import type { Car } from '../../shared/types';
 import { formatNumber } from '../../shared/site';
 import { pageMeta } from '../../shared/meta';
 import { CarCard } from '../components/CarCard';
-import { Reveal } from '../components/Reveal';
+import { Sheet } from '../components/Sheet';
 import { CardSkeletons, EmptyState } from '../components/ui';
-import { ChevronDown, Close, Search, WhatsApp } from '../components/icons';
+import { Close, Filters, Search, WhatsApp } from '../components/icons';
 import { api } from '../lib/api';
 import { initialData, isInitialDataFresh } from '../lib/initial-data';
+import { BUDGETS } from '../lib/budgets';
 import { useContact } from '../lib/contact';
 import type { TKey } from '../lib/i18n';
 import { useLang } from '../lib/i18n';
 import { useSite } from '../lib/site-context';
+import { useMedia } from '../lib/useMedia';
 import { usePageMeta } from '../lib/usePageMeta';
 
 type SortKey = 'newest' | 'price-asc' | 'price-desc' | 'year-desc' | 'km-asc';
@@ -25,13 +27,8 @@ const SORT_LABELS: Record<SortKey, TKey> = {
   'km-asc': 'cars.sortKm',
 };
 
-const BUDGETS: { key: string; min: string; max: string; label: TKey }[] = [
-  { key: 'all', min: '', max: '', label: 'cars.chipAll' },
-  { key: 'u3', min: '', max: '300000', label: 'cars.chipUnder3' },
-  { key: '3to5', min: '300000', max: '500000', label: 'cars.chip3to5' },
-  { key: '5to8', min: '500000', max: '800000', label: 'cars.chip5to8' },
-  { key: '8plus', min: '800000', max: '', label: 'cars.chip8plus' },
-];
+// Kept between visits so going back to the list shows it at once, at the same position.
+let lastCars: Car[] | null = initialData.cars ?? null;
 
 function effectiveYear(car: Car): number {
   return car.registrationYear ?? car.manufacturingYear ?? 0;
@@ -42,8 +39,9 @@ export function Cars() {
   const contact = useContact();
   const { t, wa } = useLang();
   const [params, setParams] = useSearchParams();
-  const [cars, setCars] = useState<Car[] | null>(initialData.cars ?? null);
+  const [cars, setCars] = useState<Car[] | null>(lastCars);
   const [error, setError] = useState<string | null>(null);
+  const wide = useMedia('(min-width: 1020px)');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -56,10 +54,11 @@ export function Cars() {
     api
       .cars('?perPage=200')
       .then((payload) => {
+        lastCars = payload.cars;
         if (!cancelled) setCars(payload.cars);
       })
       .catch((err: Error) => {
-        if (!cancelled && !initialData.cars) setError(err.message);
+        if (!cancelled && !lastCars) setError(err.message);
       });
     return () => {
       cancelled = true;
@@ -233,39 +232,300 @@ export function Cars() {
         ? t('cars.countOne', { count: filtered.length })
         : t('cars.countMany', { count: filtered.length });
 
+  const filterFields = (
+    <div className="filters__body">
+      <div className="filters__group">
+        <label className="field__label" htmlFor="filter-make">
+          {t('cars.brand')}
+        </label>
+        <select
+          id="filter-make"
+          className="select"
+          value={get('make')}
+          onChange={(event) => setFilter('make', event.target.value)}
+        >
+          <option value="">{t('cars.allBrands')}</option>
+          {facets.makes.map((make) => (
+            <option key={make} value={make}>
+              {make}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="filters__group">
+        <label className="field__label" htmlFor="filter-model">
+          {t('cars.model')}
+        </label>
+        <select
+          id="filter-model"
+          className="select"
+          value={get('model')}
+          onChange={(event) => setFilter('model', event.target.value)}
+          disabled={modelOptions.length === 0}
+        >
+          <option value="">{t('cars.allModels')}</option>
+          {modelOptions.map((model) => (
+            <option key={model} value={model}>
+              {model}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="filters__group">
+        <span className="field__label">{t('cars.budget')}</span>
+        <div className="row" style={{ gap: 8 }}>
+          <input
+            className="input"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            placeholder={t('cars.min')}
+            aria-label={t('cars.min')}
+            value={get('minPrice')}
+            onChange={(event) => setFilter('minPrice', event.target.value)}
+          />
+          <input
+            className="input"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            placeholder={t('cars.max')}
+            aria-label={t('cars.max')}
+            value={get('maxPrice')}
+            onChange={(event) => setFilter('maxPrice', event.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="filters__group">
+        <span className="field__label">{t('cars.year')}</span>
+        <div className="row" style={{ gap: 8 }}>
+          <select
+            className="select"
+            aria-label={t('cars.from')}
+            value={get('minYear')}
+            onChange={(event) => setFilter('minYear', event.target.value)}
+          >
+            <option value="">{t('cars.from')}</option>
+            {facets.minYear && facets.maxYear
+              ? Array.from({ length: facets.maxYear - facets.minYear + 1 }, (_, i) => facets.minYear! + i)
+                  .reverse()
+                  .map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))
+              : null}
+          </select>
+          <select
+            className="select"
+            aria-label={t('cars.to')}
+            value={get('maxYear')}
+            onChange={(event) => setFilter('maxYear', event.target.value)}
+          >
+            <option value="">{t('cars.to')}</option>
+            {facets.minYear && facets.maxYear
+              ? Array.from({ length: facets.maxYear - facets.minYear + 1 }, (_, i) => facets.minYear! + i)
+                  .reverse()
+                  .map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))
+              : null}
+          </select>
+        </div>
+      </div>
+
+      <div className="filters__group">
+        <label className="field__label" htmlFor="filter-fuel">
+          {t('cars.fuel')}
+        </label>
+        <select
+          id="filter-fuel"
+          className="select"
+          value={get('fuel')}
+          onChange={(event) => setFilter('fuel', event.target.value)}
+        >
+          <option value="">{t('cars.anyFuel')}</option>
+          {facets.fuels.map((fuel) => (
+            <option key={fuel} value={fuel}>
+              {fuel}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="filters__group">
+        <label className="field__label" htmlFor="filter-transmission">
+          {t('cars.transmission')}
+        </label>
+        <select
+          id="filter-transmission"
+          className="select"
+          value={get('transmission')}
+          onChange={(event) => setFilter('transmission', event.target.value)}
+        >
+          <option value="">{t('cars.anyTransmission')}</option>
+          {facets.transmissions.map((transmission) => (
+            <option key={transmission} value={transmission}>
+              {transmission}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="filters__group">
+        <label className="field__label" htmlFor="filter-body">
+          {t('cars.body')}
+        </label>
+        <select
+          id="filter-body"
+          className="select"
+          value={get('body')}
+          onChange={(event) => setFilter('body', event.target.value)}
+        >
+          <option value="">{t('cars.anyBody')}</option>
+          {facets.bodies.map((body) => (
+            <option key={body} value={body}>
+              {body}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="filters__group">
+        <label className="field__label" htmlFor="filter-km">
+          {t('cars.km')}
+        </label>
+        <select
+          id="filter-km"
+          className="select"
+          value={get('maxKm')}
+          onChange={(event) => setFilter('maxKm', event.target.value)}
+        >
+          <option value="">{t('cars.anyKm')}</option>
+          <option value="20000">{t('cars.km20')}</option>
+          <option value="40000">{t('cars.km40')}</option>
+          <option value="60000">{t('cars.km60')}</option>
+          <option value="80000">{t('cars.km80')}</option>
+          <option value="100000">{t('cars.km100')}</option>
+        </select>
+      </div>
+
+      <div className="filters__group">
+        <label className="field__label" htmlFor="filter-status">
+          {t('cars.availability')}
+        </label>
+        <select
+          id="filter-status"
+          className="select"
+          value={get('status', 'all')}
+          onChange={(event) => setFilter('status', event.target.value === 'all' ? '' : event.target.value)}
+        >
+          <option value="all">{t('cars.allAvailable')}</option>
+          <option value="available">{t('cars.available')}</option>
+          <option value="reserved">{t('cars.reserved')}</option>
+        </select>
+      </div>
+
+    </div>
+  );
+
   return (
     <>
-      <section className="page-head cars-page-head">
+      <section className="page-head page-head--compact">
         <div className="shell">
-          <div className="cars-intro">
-            <div className="cars-intro__copy">
-              <span className="eyebrow">
-                {settings.businessName} · {settings.address.city}
-              </span>
-              <h1>{t('cars.h1')}</h1>
-              <p>{t('cars.lede')}</p>
-            </div>
-          </div>
+          <h1>{t('cars.h1')}</h1>
         </div>
       </section>
 
-      <section className="section section--tight cars-section">
+      <div className="cars-bar">
         <div className="shell">
-          <div className="cars-explorer">
-            <div className="cars-toolbar">
-              <div className="cars-toolbar__search">
-                <Search size={17} />
-                <input
-                  className="input"
-                  type="search"
-                  placeholder={t('cars.search')}
-                  aria-label={t('cars.search')}
-                  value={get('q')}
-                  onChange={(event) => setFilter('q', event.target.value)}
-                />
-              </div>
+          <div className="cars-bar__row">
+            <div className="search-bar">
+              <Search size={20} />
+              <input
+                type="search"
+                placeholder={t('cars.search')}
+                aria-label={t('cars.search')}
+                enterKeyHint="search"
+                value={get('q')}
+                onChange={(event) => setFilter('q', event.target.value)}
+              />
+            </div>
+            {wide ? null : (
+              <button
+                type="button"
+                className="filter-button"
+                onClick={() => setFiltersOpen(true)}
+                aria-expanded={filtersOpen}
+                aria-controls="cars-filters"
+                aria-label={t('cars.filters')}
+              >
+                <Filters size={21} />
+                {activeChips.length > 0 ? <span className="filter-button__count">{activeChips.length}</span> : null}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="shell">
+        <div className="chip-rail" role="group" aria-label={t('cars.quick')}>
+            {BUDGETS.map((budget) => (
+              <button
+                key={budget.key}
+                type="button"
+                className={`chip ${budgetKey === budget.key ? 'is-active' : ''}`.trim()}
+                aria-pressed={budgetKey === budget.key}
+                onClick={() => setBudget(budget.min, budget.max)}
+              >
+                {t(budget.label)}
+              </button>
+            ))}
+            {facets.fuels.map((fuel) => (
+              <button
+                key={fuel}
+                type="button"
+                className={`chip ${get('fuel') === fuel ? 'is-active' : ''}`.trim()}
+                aria-pressed={get('fuel') === fuel}
+                onClick={() => setFilter('fuel', get('fuel') === fuel ? '' : fuel)}
+              >
+                {fuel}
+              </button>
+            ))}
+            {facets.transmissions.includes('Automatic') ? (
+              <button
+                type="button"
+                className={`chip ${get('transmission') === 'Automatic' ? 'is-active' : ''}`.trim()}
+                aria-pressed={get('transmission') === 'Automatic'}
+                onClick={() =>
+                  setFilter('transmission', get('transmission') === 'Automatic' ? '' : 'Automatic')
+                }
+              >
+                {t('cars.chipAutomatic')}
+              </button>
+            ) : null}
+        </div>
+      </div>
+
+      <section className="section cars-section">
+        <div className="shell cars-layout">
+          {wide ? (
+            <aside className="cars-aside" aria-label={t('cars.filters')}>
+              <h2>{t('cars.filters')}</h2>
+              {filterFields}
+            </aside>
+          ) : null}
+
+          <div className="cars-results">
+            <div className="cars-results__head">
+              <span aria-live="polite">{resultCount}</span>
               <select
-                className="select cars-toolbar__sort"
+                className="sort-select"
                 aria-label={t('cars.sort')}
                 value={get('sort', 'newest')}
                 onChange={(event) => setFilter('sort', event.target.value)}
@@ -278,293 +538,16 @@ export function Cars() {
               </select>
             </div>
 
-            <div className="cars-results-head">
-              <h2>{t('cars.results')}</h2>
-              <div className="cars-results-actions">
-                <span className="cars-results-count" aria-live="polite">
-                  {resultCount}
-                </span>
-                <div className="cars-filter-actions">
-                  <button
-                    type="button"
-                    className="cars-filter-trigger"
-                    onClick={() => setFiltersOpen((open) => !open)}
-                    aria-expanded={filtersOpen}
-                    aria-controls="cars-advanced-filters"
-                    aria-label={filtersOpen ? t('cars.hideFilters') : t('cars.filters')}
-                  >
-                    <span>{filtersOpen ? t('cars.hideFilters') : t('cars.filters')}</span>
-                    {activeChips.length > 0 ? (
-                      <span className="cars-filter-count">{activeChips.length}</span>
-                    ) : null}
-                    <ChevronDown size={17} />
-                  </button>
-                  {activeChips.length > 0 ? (
-                    <button type="button" className="btn btn--quiet btn--sm" onClick={reset}>
-                      {t('cars.reset')}
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-
-            <section
-              className={`filters ${filtersOpen ? 'is-open' : ''}`.trim()}
-              id="cars-advanced-filters"
-              aria-label={t('cars.filters')}
-              aria-hidden={!filtersOpen}
-            >
-              <div className="filters__head">
-                <h2>{t('cars.filters')}</h2>
-                <p>{t('cars.filterHint')}</p>
-              </div>
-              <div className="filters__quick">
-                <span className="cars-quick__label">{t('cars.quick')}</span>
-                <div className="quick-chips" role="group" aria-label={t('cars.quick')}>
-                  {BUDGETS.map((budget) => (
-                    <button
-                      key={budget.key}
-                      type="button"
-                      className={`chip ${budgetKey === budget.key ? 'is-active' : ''}`.trim()}
-                      aria-pressed={budgetKey === budget.key}
-                      onClick={() => setBudget(budget.min, budget.max)}
-                    >
-                      {t(budget.label)}
-                    </button>
-                  ))}
-                  {facets.fuels.map((fuel) => (
-                    <button
-                      key={fuel}
-                      type="button"
-                      className={`chip ${get('fuel') === fuel ? 'is-active' : ''}`.trim()}
-                      aria-pressed={get('fuel') === fuel}
-                      onClick={() => setFilter('fuel', get('fuel') === fuel ? '' : fuel)}
-                    >
-                      {fuel}
-                    </button>
-                  ))}
-                  {facets.transmissions.includes('Automatic') ? (
-                    <button
-                      type="button"
-                      className={`chip ${get('transmission') === 'Automatic' ? 'is-active' : ''}`.trim()}
-                      aria-pressed={get('transmission') === 'Automatic'}
-                      onClick={() =>
-                        setFilter('transmission', get('transmission') === 'Automatic' ? '' : 'Automatic')
-                      }
-                    >
-                      {t('cars.chipAutomatic')}
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-              <div className="filters__body">
-                <div className="filters__group">
-                  <label className="field__label" htmlFor="filter-make">
-                    {t('cars.brand')}
-                  </label>
-                  <select
-                    id="filter-make"
-                    className="select"
-                    value={get('make')}
-                    onChange={(event) => setFilter('make', event.target.value)}
-                  >
-                    <option value="">{t('cars.allBrands')}</option>
-                    {facets.makes.map((make) => (
-                      <option key={make} value={make}>
-                        {make}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="filters__group">
-                  <label className="field__label" htmlFor="filter-model">
-                    {t('cars.model')}
-                  </label>
-                  <select
-                    id="filter-model"
-                    className="select"
-                    value={get('model')}
-                    onChange={(event) => setFilter('model', event.target.value)}
-                    disabled={modelOptions.length === 0}
-                  >
-                    <option value="">{t('cars.allModels')}</option>
-                    {modelOptions.map((model) => (
-                      <option key={model} value={model}>
-                        {model}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="filters__group">
-                  <span className="field__label">{t('cars.budget')}</span>
-                  <div className="row" style={{ gap: 8 }}>
-                    <input
-                      className="input"
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      placeholder={t('cars.min')}
-                      aria-label={t('cars.min')}
-                      value={get('minPrice')}
-                      onChange={(event) => setFilter('minPrice', event.target.value)}
-                    />
-                    <input
-                      className="input"
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      placeholder={t('cars.max')}
-                      aria-label={t('cars.max')}
-                      value={get('maxPrice')}
-                      onChange={(event) => setFilter('maxPrice', event.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="filters__group">
-                  <span className="field__label">{t('cars.year')}</span>
-                  <div className="row" style={{ gap: 8 }}>
-                    <select
-                      className="select"
-                      aria-label={t('cars.from')}
-                      value={get('minYear')}
-                      onChange={(event) => setFilter('minYear', event.target.value)}
-                    >
-                      <option value="">{t('cars.from')}</option>
-                      {facets.minYear && facets.maxYear
-                        ? Array.from({ length: facets.maxYear - facets.minYear + 1 }, (_, i) => facets.minYear! + i)
-                            .reverse()
-                            .map((year) => (
-                              <option key={year} value={year}>
-                                {year}
-                              </option>
-                            ))
-                        : null}
-                    </select>
-                    <select
-                      className="select"
-                      aria-label={t('cars.to')}
-                      value={get('maxYear')}
-                      onChange={(event) => setFilter('maxYear', event.target.value)}
-                    >
-                      <option value="">{t('cars.to')}</option>
-                      {facets.minYear && facets.maxYear
-                        ? Array.from({ length: facets.maxYear - facets.minYear + 1 }, (_, i) => facets.minYear! + i)
-                            .reverse()
-                            .map((year) => (
-                              <option key={year} value={year}>
-                                {year}
-                              </option>
-                            ))
-                        : null}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="filters__group">
-                  <label className="field__label" htmlFor="filter-fuel">
-                    {t('cars.fuel')}
-                  </label>
-                  <select
-                    id="filter-fuel"
-                    className="select"
-                    value={get('fuel')}
-                    onChange={(event) => setFilter('fuel', event.target.value)}
-                  >
-                    <option value="">{t('cars.anyFuel')}</option>
-                    {facets.fuels.map((fuel) => (
-                      <option key={fuel} value={fuel}>
-                        {fuel}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="filters__group">
-                  <label className="field__label" htmlFor="filter-transmission">
-                    {t('cars.transmission')}
-                  </label>
-                  <select
-                    id="filter-transmission"
-                    className="select"
-                    value={get('transmission')}
-                    onChange={(event) => setFilter('transmission', event.target.value)}
-                  >
-                    <option value="">{t('cars.anyTransmission')}</option>
-                    {facets.transmissions.map((transmission) => (
-                      <option key={transmission} value={transmission}>
-                        {transmission}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="filters__group">
-                  <label className="field__label" htmlFor="filter-body">
-                    {t('cars.body')}
-                  </label>
-                  <select
-                    id="filter-body"
-                    className="select"
-                    value={get('body')}
-                    onChange={(event) => setFilter('body', event.target.value)}
-                  >
-                    <option value="">{t('cars.anyBody')}</option>
-                    {facets.bodies.map((body) => (
-                      <option key={body} value={body}>
-                        {body}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="filters__group">
-                  <label className="field__label" htmlFor="filter-km">
-                    {t('cars.km')}
-                  </label>
-                  <select
-                    id="filter-km"
-                    className="select"
-                    value={get('maxKm')}
-                    onChange={(event) => setFilter('maxKm', event.target.value)}
-                  >
-                    <option value="">{t('cars.anyKm')}</option>
-                    <option value="20000">{t('cars.km20')}</option>
-                    <option value="40000">{t('cars.km40')}</option>
-                    <option value="60000">{t('cars.km60')}</option>
-                    <option value="80000">{t('cars.km80')}</option>
-                    <option value="100000">{t('cars.km100')}</option>
-                  </select>
-                </div>
-
-                <div className="filters__group">
-                  <label className="field__label" htmlFor="filter-status">
-                    {t('cars.availability')}
-                  </label>
-                  <select
-                    id="filter-status"
-                    className="select"
-                    value={get('status', 'all')}
-                    onChange={(event) => setFilter('status', event.target.value === 'all' ? '' : event.target.value)}
-                  >
-                    <option value="all">{t('cars.allAvailable')}</option>
-                    <option value="available">{t('cars.available')}</option>
-                    <option value="reserved">{t('cars.reserved')}</option>
-                  </select>
-                </div>
-
-              </div>
-            </section>
-
             {activeChips.length > 0 ? (
               <div className="active-filters" role="group" aria-label={t('cars.activeFilters')}>
                 {activeChips.map((item) => (
                   <button key={item.key} type="button" onClick={() => removeChip(item.key)}>
-                    {item.label} <Close size={13} />
+                    {item.label} <Close size={14} />
                   </button>
                 ))}
+                <button type="button" className="active-filters__reset" onClick={reset}>
+                  {t('cars.reset')}
+                </button>
               </div>
             ) : null}
 
@@ -578,14 +561,12 @@ export function Cars() {
                 }
               />
             ) : cars === null ? (
-              <CardSkeletons count={4} layout="list" />
+              <CardSkeletons count={4} />
             ) : filtered.length > 0 ? (
-              <ul className="car-list">
+              <ul className="car-grid">
                 {filtered.map((car, index) => (
                   <li key={car.id}>
-                    <Reveal delay={Math.min(index, 5) * 60}>
-                      <CarCard car={car} priority={index < 3} layout="list" />
-                    </Reveal>
+                    <CarCard car={car} priority={index < 2} />
                   </li>
                 ))}
               </ul>
@@ -620,6 +601,25 @@ export function Cars() {
           </div>
         </div>
       </section>
+
+      <Sheet
+        id="cars-filters"
+        open={filtersOpen && !wide}
+        onClose={() => setFiltersOpen(false)}
+        title={t('cars.filters')}
+        footer={
+          <>
+            <button type="button" className="btn btn--ghost" onClick={reset} disabled={activeChips.length === 0}>
+              {t('cars.reset')}
+            </button>
+            <button type="button" className="btn btn--primary" onClick={() => setFiltersOpen(false)}>
+              {t(filtered.length === 1 ? 'cars.showOne' : 'cars.showMany', { count: filtered.length })}
+            </button>
+          </>
+        }
+      >
+        {filterFields}
+      </Sheet>
     </>
   );
 }

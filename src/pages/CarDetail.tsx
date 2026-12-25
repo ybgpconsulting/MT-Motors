@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import type { Car } from '../../shared/types';
 import { carName, formatKm, formatPrice } from '../../shared/site';
 import { carMeta } from '../../shared/meta';
 import { Reveal } from '../components/Reveal';
+import { PhotoTrack } from '../components/PhotoTrack';
 import { EmptyState } from '../components/ui';
 import {
+  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
   Close,
+  Fuel,
+  Gauge,
+  Gearbox,
   MapPin,
   Phone,
+  Share,
   Shield,
   WhatsApp,
 } from '../components/icons';
@@ -35,7 +42,7 @@ export function CarDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { settings } = useSite();
   const contact = useContact();
-  const { t, pick, wa } = useLang();
+  const { t, wa } = useLang();
   const embedded = initialData.car?.slug === slug ? (initialData.car ?? null) : null;
   const [car, setCar] = useState<Car | null>(embedded);
   const [loading, setLoading] = useState(!embedded);
@@ -44,6 +51,7 @@ export function CarDetail() {
   const [reloadKey, setReloadKey] = useState(0);
   const [index, setIndex] = useState(0);
   const [lightbox, setLightbox] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -99,6 +107,12 @@ export function CarDetail() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [lightbox, images.length]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   if (loading) {
     return (
@@ -162,6 +176,26 @@ export function CarDetail() {
   const whatsapp = contact.waAction(wa.carEnquiry(name, url), car.slug);
   const call = contact.callAction(car.slug);
 
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: name, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+      }
+    } catch {
+      /* The visitor closed the share menu. */
+    }
+  };
+
+  const year = car.registrationYear ?? car.manufacturingYear;
+  const highlights = [
+    year ? { icon: Calendar, label: 'cars.year' as TKey, value: String(year) } : null,
+    car.kilometers !== null ? { icon: Gauge, label: 'cd.km' as TKey, value: formatKm(car.kilometers) } : null,
+    car.fuelType ? { icon: Fuel, label: 'cd.fuel' as TKey, value: car.fuelType } : null,
+    car.transmission ? { icon: Gearbox, label: 'cd.transmission' as TKey, value: car.transmission } : null,
+  ].filter((item) => item !== null);
+
   const specs: { label: TKey; value: string }[] = [
     car.registrationYear ? { label: 'cd.regYear', value: String(car.registrationYear) } : null,
     car.manufacturingYear && car.manufacturingYear !== car.registrationYear
@@ -179,34 +213,50 @@ export function CarDetail() {
     car.location ? { label: 'cd.location', value: car.location } : null,
   ].filter((item): item is { label: TKey; value: string } => item !== null);
 
-  const current = images[index] ?? images[0];
-
   return (
     <>
-      <section className="section section--tight">
+      <section className="car-screen">
         <div className="shell">
           <div className="car-detail">
             <div className="car-detail__main">
               <div className="gallery">
-                <button
-                  type="button"
-                  className="gallery__main"
-                  onClick={() => setLightbox(true)}
-                  disabled={images.length === 0}
-                  aria-label={images.length ? t('cd.gallery') : t('cd.noPhotos')}
-                >
-                  {current ? (
-                    <img
-                      src={current.url}
-                      alt={current.alt || `${name} — photo ${index + 1}`}
-                      width={current.width ?? 1200}
-                      height={current.height ?? 750}
-                      fetchPriority="high"
-                    />
+                <div className="gallery__stage">
+                  {images.length > 0 ? (
+                    <PhotoTrack index={index} onIndex={setIndex}>
+                      {images.map((image, i) => (
+                        <button
+                          key={image.id}
+                          type="button"
+                          className="gallery__photo"
+                          onClick={() => {
+                            setIndex(i);
+                            setLightbox(true);
+                          }}
+                          aria-label={`${t('cd.gallery')} ${i + 1} / ${images.length}`}
+                        >
+                          <img
+                            src={image.url}
+                            alt={image.alt || `${name} — photo ${i + 1}`}
+                            width={image.width ?? 1200}
+                            height={image.height ?? 900}
+                            loading={i === 0 ? 'eager' : 'lazy'}
+                            fetchPriority={i === 0 ? 'high' : 'auto'}
+                          />
+                        </button>
+                      ))}
+                    </PhotoTrack>
                   ) : (
                     <div className="car-card__placeholder">{t('card.photosSoon')}</div>
                   )}
-                </button>
+                  <button type="button" className="icon-btn gallery__share" onClick={share} aria-label={t('cd.share')}>
+                    <Share size={19} />
+                  </button>
+                  {images.length > 1 ? (
+                    <span className="gallery__count" aria-hidden="true">
+                      {index + 1} / {images.length}
+                    </span>
+                  ) : null}
+                </div>
                 {images.length > 1 ? (
                   <div className="gallery__thumbs" role="group" aria-label={t('common.photos')}>
                     {images.map((image, i) => (
@@ -226,21 +276,30 @@ export function CarDetail() {
             </div>
 
             <aside className="car-summary">
-              <div className="stack" style={{ gap: 10 }}>
+              <div className="car-title">
                 <span className={`badge badge--${car.status}`}>{t(STATUS_KEY[car.status])}</span>
-                <h1 style={{ fontSize: 'clamp(1.7rem, 3vw, 2.2rem)', letterSpacing: '-0.03em' }}>{name}</h1>
+                <h1>{name}</h1>
+                <p className="car-price">
+                  <strong>{formatPrice(car.price)}</strong>
+                  <span>
+                    {car.price === null
+                      ? t('cd.priceOnRequest')
+                      : car.priceNegotiable
+                        ? t('cd.negotiable')
+                        : t('cd.asking')}
+                  </span>
+                </p>
               </div>
 
-              <div className="price-block">
-                <span className="price-block__value">{formatPrice(car.price)}</span>
-                <span className="price-block__note">
-                  {car.price === null
-                    ? t('cd.priceOnRequest')
-                    : car.priceNegotiable
-                      ? t('cd.negotiable')
-                      : t('cd.asking')}
-                </span>
-              </div>
+              <ul className="highlights">
+                {highlights.map(({ icon: Icon, label, value }) => (
+                  <li key={label}>
+                    <Icon size={20} />
+                    <span className="sr-only">{t(label)}: </span>
+                    <span>{value}</span>
+                  </li>
+                ))}
+              </ul>
 
               {car.status === 'sold' ? <div className="alert alert--info">{t('cd.soldNote')}</div> : null}
               {car.status === 'reserved' ? <div className="alert alert--info">{t('cd.reservedNote')}</div> : null}
@@ -307,31 +366,38 @@ export function CarDetail() {
                 </Reveal>
               ) : null}
 
-              <Reveal>
-                <div className="detail-section">
-                  <h2>{t('cd.interested')}</h2>
-                  <p>
-                    {pick(
-                      `Message MT Motors on WhatsApp or call ${settings.phone}. Mention the ${name} and we will share the latest price and availability.`,
-                      `व्हाट्सएप पर मैसेज करें या ${settings.phone} पर कॉल करें। “${name}” बोलें, हम ताज़ा कीमत और उपलब्धता बताएँगे।`,
-                    )}
-                  </p>
-                  <div className="row">
-                    <a className="btn btn--whatsapp" href={whatsapp.href} target="_blank" rel="noopener noreferrer" onClick={whatsapp.onClick}>
-                      <WhatsApp size={17} /> {t('cd.enquiry')}
-                    </a>
-                    <Link className="btn btn--ghost" to="/cars">
-                      {t('cd.otherCars')}
-                    </Link>
-                  </div>
-                </div>
-              </Reveal>
+              <Link className="btn btn--ghost car-detail__more" to="/cars">
+                {t('cd.otherCars')}
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {lightbox && current ? (
+      {/* Outside the animated screen, so it stays fixed while the screen slides in. */}
+      {createPortal(
+        <div className="action-bar">
+          <p>
+            <strong>{formatPrice(car.price)}</strong>
+            <span>{name}</span>
+          </p>
+          <a className="btn btn--ghost" href={call.href} onClick={call.onClick} aria-label={t('common.callAria')}>
+            <Phone size={20} />
+          </a>
+          <a className="btn btn--whatsapp" href={whatsapp.href} target="_blank" rel="noopener noreferrer" onClick={whatsapp.onClick}>
+            <WhatsApp size={20} /> {t('common.whatsapp')}
+          </a>
+        </div>,
+        document.body,
+      )}
+
+      {copied ? (
+        <div className="toast toast--success" role="status">
+          {t('cd.copied')}
+        </div>
+      ) : null}
+
+      {lightbox ? (
         <div className="lightbox" ref={lightboxRef} role="dialog" aria-modal="true" aria-label={`${name} — ${t('common.photos')}`}>
           <div className="lightbox__bar">
             <span>
@@ -341,9 +407,13 @@ export function CarDetail() {
               <Close size={18} />
             </button>
           </div>
-          <div className="lightbox__stage">
-            <img src={current.url} alt={current.alt || `${name} — photo ${index + 1}`} />
-          </div>
+          <PhotoTrack className="lightbox__stage" index={index} onIndex={setIndex}>
+            {images.map((image, i) => (
+              <div className="lightbox__photo" key={image.id}>
+                <img src={image.url} alt={image.alt || `${name} — photo ${i + 1}`} loading={i === index ? 'eager' : 'lazy'} />
+              </div>
+            ))}
+          </PhotoTrack>
           {images.length > 1 ? <div className="lightbox__nav">
             <button
               type="button"

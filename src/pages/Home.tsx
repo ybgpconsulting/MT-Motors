@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { formatNumber, mapsDirectionsUrl, mapsEmbedUrl } from '../../shared/site';
 import { addressLine } from '../../shared/defaults';
 import type { GoogleReviewsResponse } from '../../shared/types';
@@ -12,10 +12,12 @@ import {
   Clock,
   MapPin,
   Phone,
+  Search,
   Star,
   StarRating,
   WhatsApp,
 } from '../components/icons';
+import { BUDGETS, budgetSearch } from '../lib/budgets';
 import { useContact } from '../lib/contact';
 import { useLang } from '../lib/i18n';
 import { api } from '../lib/api';
@@ -26,6 +28,7 @@ export function Home() {
   const { settings, featured, inventory, loading, error: siteError } = useSite();
   const { t, pick, wa } = useLang();
   const contact = useContact();
+  const navigate = useNavigate();
   const [googleReviews, setGoogleReviews] = useState<GoogleReviewsResponse | null>(null);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewsError, setReviewsError] = useState(false);
@@ -86,33 +89,52 @@ export function Home() {
 
   return (
     <>
-      <section
-        className="home-photo-hero"
-        aria-label={t('home.galleryLabel')}
-      >
-        <h1 className="sr-only">
-          {pick(settings.hero.headline, t('home.headline'))}{' '}
-          {pick(settings.hero.highlight, t('home.highlight'))}
-        </h1>
-        <HomePhotoCarousel />
+      <section className="home-hero">
+        <div className="shell home-hero__grid">
+          <div className="home-hero__copy">
+            <h1>
+              {pick(settings.hero.headline, t('home.headline'))}{' '}
+              <span>{pick(settings.hero.highlight, t('home.highlight'))}</span>
+            </h1>
+            <form
+              className="search-bar"
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const query = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+                navigate(query ? `/cars?q=${encodeURIComponent(query)}` : '/cars');
+              }}
+            >
+              <Search size={20} />
+              <input type="search" name="q" placeholder={t('cars.search')} aria-label={t('cars.search')} enterKeyHint="search" />
+              <button type="submit" className="btn btn--primary btn--sm">
+                {t('home.search')}
+              </button>
+            </form>
+            <nav className="chip-rail" aria-label={t('cars.budget')}>
+              {BUDGETS.filter((budget) => budget.min || budget.max).map((budget) => (
+                <Link className="chip" key={budget.key} to={`/cars${budgetSearch(budget)}`}>
+                  {t(budget.label)}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <section className="home-hero__photos" aria-label={t('home.galleryLabel')}>
+            <HomePhotoCarousel />
+          </section>
+        </div>
       </section>
 
-      <section className="section section--tight" id="featured" aria-labelledby="featured-title">
+      <section className="section" id="featured" aria-labelledby="featured-title">
         <div className="shell">
-          <Reveal>
-            <div className="section-head">
-              <div className="section-head__text">
-                <span className="eyebrow">{t('home.featuredEyebrow')}</span>
-                <h2 className="h2" id="featured-title">
-                  {t('home.featuredTitle')}
-                </h2>
-                <p className="lede">{t('home.featuredText')}</p>
-              </div>
-              <Link className="link-arrow" to="/cars">
-                {t('home.viewAllCars')} <ArrowRight size={16} />
-              </Link>
-            </div>
-          </Reveal>
+          <div className="section-head">
+            <h2 className="h2" id="featured-title">
+              {t('home.featuredTitle')}
+            </h2>
+            <Link className="link-arrow" to="/cars">
+              {t('home.viewAllCars')} <ArrowRight size={16} />
+            </Link>
+          </div>
 
           {siteError && !loading ? (
             <EmptyState
@@ -128,13 +150,13 @@ export function Home() {
           ) : loading && featured.length === 0 ? (
             <CardSkeletons count={3} />
           ) : featured.length > 0 ? (
-            <div className="car-grid car-grid--3">
-              {featured.map((car, index) => (
-                <Reveal key={car.id} delay={index * 70}>
-                  <CarCard car={car} priority={index === 0} />
-                </Reveal>
+            <ul className="car-rail">
+              {featured.map((car) => (
+                <li key={car.id}>
+                  <CarCard car={car} />
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
             <Reveal>
               <EmptyState
@@ -164,8 +186,35 @@ export function Home() {
         </div>
       </section>
 
+      <section className="section" aria-label={t('home.moreLabel')}>
+        <div className="shell">
+          <div className="promo-grid">
+            <Link className="promo" to="/sell">
+              <img src="/img/category-sell.jpg" alt="" loading="lazy" decoding="async" width={1184} height={880} />
+              <span className="promo__text">
+                <strong>{t('footer.sellYours')}</strong>
+                <span>{t('ct.sellText')}</span>
+              </span>
+              <span className="promo__go">
+                <ArrowRight size={18} />
+              </span>
+            </Link>
+            <Link className="promo" to="/services">
+              <img src="/img/category-service.jpg" alt="" loading="lazy" decoding="async" width={1184} height={880} />
+              <span className="promo__text">
+                <strong>{t('footer.serviceRepair')}</strong>
+                <span>{t('ct.serviceText')}</span>
+              </span>
+              <span className="promo__go">
+                <ArrowRight size={18} />
+              </span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
       <section
-        className="section section--tight"
+        className="section"
         aria-labelledby="reviews-title"
         ref={reviewsSection}
       >
@@ -174,8 +223,7 @@ export function Home() {
             <div className="review-head">
               <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div className="stack" style={{ gap: 8 }}>
-                  <span className="eyebrow">{t('home.reviewsEyebrow')}</span>
-                  <h2 className="h2" id="reviews-title" style={{ fontSize: 'clamp(1.5rem, 2.6vw, 2.1rem)' }}>
+                  <h2 className="h2" id="reviews-title">
                     {reviewCount > 0
                       ? t('home.reviewsTitle', { count: formatNumber(reviewCount) })
                       : t('home.reviewsFallback')}
@@ -262,16 +310,13 @@ export function Home() {
         </div>
       </section>
 
-      <section className="section section--tight" aria-labelledby="location-title">
+      <section className="section" aria-labelledby="location-title">
         <div className="shell">
           <Reveal>
             <div className="section-head">
-              <div className="section-head__text">
-                <span className="eyebrow">{t('home.findEyebrow')}</span>
-                <h2 className="h2" id="location-title">
-                  {pick('Meerut Road, Tatiri — opposite Sarvodaya Hospital.', t('home.findTitle'))}
-                </h2>
-              </div>
+              <h2 className="h2" id="location-title">
+                {t('home.findEyebrow')}
+              </h2>
               <a className="link-arrow" href={mapsDirectionsUrl(settings.mapsQuery)} target="_blank" rel="noopener noreferrer">
                 {t('common.directions')} <ArrowRight size={16} />
               </a>

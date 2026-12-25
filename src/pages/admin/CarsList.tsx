@@ -75,10 +75,9 @@ export function CarsList() {
       />
 
       <div className="cars-toolbar">
-        <div className="cars-toolbar__search">
-          <Search size={17} />
+        <div className="search-bar">
+          <Search size={18} />
           <input
-            className="input"
             type="search"
             placeholder="Search by make, model or slug"
             value={query}
@@ -87,7 +86,7 @@ export function CarsList() {
           />
         </div>
         <select
-          className="select cars-toolbar__sort"
+          className="select"
           value={status}
           onChange={(event) => setStatus(event.target.value as 'all' | CarStatus)}
           aria-label="Filter by status"
@@ -163,8 +162,7 @@ export function CarsList() {
                     </td>
                     <td>
                       <select
-                        className="select"
-                        style={{ minHeight: 34, padding: '5px 30px 5px 10px', fontSize: '0.8rem' }}
+                        className="select select--sm"
                         value={car.status}
                         onChange={(event) => void changeStatus(car, event.target.value as CarStatus)}
                         aria-label={`Status for ${carName(car)}`}

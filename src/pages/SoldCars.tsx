@@ -50,7 +50,7 @@ export function SoldCars() {
         </div>
       </section>
 
-      <section className="section section--tight">
+      <section className="section">
         <div className="shell">
           {error ? (
             <EmptyState
@@ -64,7 +64,7 @@ export function SoldCars() {
           ) : cars === null ? (
             <CardSkeletons count={3} />
           ) : cars.length > 0 ? (
-            <div className="car-grid car-grid--3">
+            <div className="car-grid">
               {cars.map((car) => (
                 <CarCard key={car.id} car={car} />
               ))}

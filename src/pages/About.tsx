@@ -28,7 +28,7 @@ export function About() {
         </div>
       </section>
 
-      <section className="section section--tight">
+      <section className="section">
         <div className="shell">
           <h2 className="h2">{pick('What we do', 'हम क्या करते हैं')}</h2>
           <div className="value-grid">
@@ -72,7 +72,7 @@ export function About() {
         </div>
       </section>
 
-      <section className="section section--tight">
+      <section className="section">
         <div className="shell">
           <div className="contact-card">
             <h2 className="h2">{pick('Visit or contact MT Motors', 'MT Motors आएँ या संपर्क करें')}</h2>

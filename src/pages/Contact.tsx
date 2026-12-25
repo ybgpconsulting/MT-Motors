@@ -37,7 +37,7 @@ export function Contact() {
         </div>
       </section>
 
-      <section className="section section--tight">
+      <section className="section">
         <div className="shell">
           <div className="contact-grid">
             <div className="contact-card">
@@ -123,7 +123,7 @@ export function Contact() {
         </div>
       </section>
 
-      <section className="section section--tight">
+      <section className="section">
         <div className="shell">
           <div className="value-grid">
             <div className="value-item">

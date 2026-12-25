@@ -1,5 +1,6 @@
-import { Suspense, lazy, useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Suspense, lazy } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { ScrollManager } from './components/ScrollManager';
 import { SiteLayout } from './components/SiteLayout';
 import { LanguageProvider } from './lib/i18n';
 import { SiteProvider } from './lib/site-context';
@@ -15,19 +16,11 @@ import { NotFound } from './pages/NotFound';
 
 const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [pathname]);
-  return null;
-}
-
 export default function App() {
   return (
     <LanguageProvider>
     <SiteProvider>
-      <ScrollToTop />
+      <ScrollManager />
       <Routes>
         <Route element={<SiteLayout />}>
           <Route path="/" element={<Home />} />
